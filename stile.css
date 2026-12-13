@@ -1923,3 +1923,5 @@ ul.lista:not(.cine-lista) > li .gesto + .gesto { border-left-color: #EEE8DD; }
 .acarta { background: #fff; border: 1px solid #E3DCCF; }
 ul.lista:not(.cine-lista) > li .kw span, ul.lista:not(.cine-lista) > li .kw button { background: var(--acc-chiaro); color: var(--acc); border: 1px solid transparent; padding: 5px 9px 4px; }
 ul.lista:not(.cine-lista) > li .kw button.sel { background: var(--acc); color: #fff; }
+ul.lista:not(.cine-lista) > li .kw button:not(.sel), ul.lista:not(.cine-lista) > li .kw span { background: var(--acc-chiaro); color: var(--acc); }
+ul.lista:not(.cine-lista) > li .kw button:not(.sel):hover { border-color: var(--acc); }
