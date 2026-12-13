@@ -17,14 +17,14 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F3EFE7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15140F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3EFE7">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/font/noto-serif-display-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/stile.css?v=85c9d5fe7e">
+<link rel="stylesheet" href="/stile.css?v=86d57efd75">
 
 
 </head>
@@ -45,13 +45,14 @@
   Non abbiamo un responsabile della protezione dei dati (DPO): per un sito come questo non è obbligatorio.</p>
   <h2 class="serif">Statistiche</h2><p>Questo sito non usa statistiche né strumenti di tracciamento.</p>
   <h2 class="serif">Cosa resta nel tuo dispositivo</h2>
-  <p>Quando salvi una mostra con la stella, l'elenco resta nel tuo browser (<code>localStorage</code>, chiave <code>ms_salvate</code>): non viene mai
-  inviato a noi né a nessun altro. Puoi toglierlo quando vuoi con il bottone qui sotto o dalle impostazioni del browser. Se installi il sito come app,
+  <p>Quando salvi una mostra con la stella, l'elenco resta nel tuo browser (<code>localStorage</code>, chiave <code>ms_salvate</code>), e per non rifarti vedere il giro di benvenuto
+  ricordiamo che l'hai visto (chiave <code>ms_tour</code>): niente di questo viene inviato a noi né a nessun altro. Puoi toglierlo quando vuoi con il bottone qui sotto o dalle impostazioni del browser. Se installi il sito come app,
   il browser conserva una copia dei file per farlo funzionare più in fretta.</p>
   <p><button type="button" class="bott" id="b-cancella">Cancella i dati salvati sul mio dispositivo</button> <span id="esito-cancella" class="muto"></span></p>
   <h2 class="serif">Mappa e font</h2>
   <p>La mappa, i caratteri e tutti i file del sito sono serviti da questo stesso sito: nessun servizio esterno riceve il tuo indirizzo IP per
-  disegnarli. La posizione del dispositivo non viene mai richiesta. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
+  disegnarli. La posizione del dispositivo viene chiesta solo se tocchi «Vicino a me»: resta nella pagina e serve a calcolare le distanze, non viene inviata a nessuno.
+  «Portami lì» apre l'app di mappe del tuo telefono (Google Maps o Apple Mappe) solo quando lo tocchi. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
   dati Protomaps. Il sito è ospitato su GitHub Pages, che può registrare gli indirizzi IP dei visitatori per sicurezza.</p>
   <h2 class="serif">I link in uscita</h2>
   <p>Il bottone «Vai alla fonte» porta al sito del museo o della galleria, che ha le sue regole di privacy. Anche Instagram, se segui il link al profilo.</p>
@@ -69,10 +70,10 @@
       <a href="/gratis/">Ingresso libero</a><a href="/luoghi/">Luoghi e zone</a><a href="/archivio/">Archivio</a></div>
     <div><strong>Seguici</strong>
       <a href="https://www.instagram.com/milanomostre/" rel="noopener">Instagram @milanomostre</a><a href="/guida/">La guida della settimana</a>
-      <a href="/privacy/">Privacy e cookie</a></div>
+      <a href="/privacy/">Privacy e cookie</a><button type="button" class="link-piede" data-tour>Come si usa</button></div>
   </div>
   <p class="piccolo">Date, orari e prezzi possono cambiare: controlla sempre la fonte ufficiale prima di andare.</p>
 </div></footer>
-<script src="/app.js?v=eb8dd9839d" defer></script>
+<script src="/app.js?v=0e244c326b" defer></script>
 </body>
 </html>

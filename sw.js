@@ -1,7 +1,7 @@
 /* Milano Mostre — installabile. Pagine e dati prima dalla rete (così le mostre sono sempre quelle di oggi),
    file firmati (?v=…) e font dalla copia. Niente cache per le mappe e le immagini. Si rigenera con genera.py:
    la VERSIONE cambia quando cambiano stile.css o app.js. */
-const VERSIONE = "ms-bfcf494f";
+const VERSIONE = "ms-e5c7d562";
 const STATICI = ["/font/noto-sans-400.woff2", "/font/noto-sans-700.woff2", "/font/noto-serif-display-400.woff2"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(STATICI)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import html
+import urllib.parse
 import json
 import re
 import shutil
@@ -42,6 +43,10 @@ CATEGORIE = {
     "fotografia": "Fotografia", "design": "Design e architettura", "moda": "Moda",
     "storia": "Storia e scienza", "altro": "Altre mostre",
 }
+# Un'emoji per categoria (Noto): sulle card, sui filtri, sulla pagina e sui punti della mappa
+ICONE = {"contemporanea": "🎨", "moderna": "🖼️", "antica": "🏺", "fotografia": "📷", "design": "🪑",
+         "moda": "👗", "storia": "🏛️", "altro": "✨"}
+TESSERE = {"contemporanea": "Contemporanea", "moderna": "Moderna", "antica": "Antica", "design": "Design", "storia": "Storia e scienza"}
 TIPI = {"museo": "Museo", "fondazione": "Fondazione o ente", "galleria": "Galleria", "spazio": "Spazio"}
 TIPI_PLURALE = {"museo": "Musei e luoghi istituzionali", "fondazione": "Fondazioni ed enti", "galleria": "Gallerie", "spazio": "Altri spazi"}
 
@@ -120,6 +125,7 @@ for m in arch:
 ATTIVE = sorted([m for m in arch if m["_attiva"]], key=lambda m: (m.get("al") or "9999", m["titolo"].lower()))
 CONCLUSE = sorted([m for m in arch if m["_conclusa"]], key=lambda m: m["al"], reverse=True)
 IN_CORSO = [m for m in ATTIVE if not m.get("dal") or m["dal"] <= ADESSO]
+LUOGHI_ATTIVI = {m["luogo"] for m in ATTIVE}
 IN_ARRIVO = sorted([m for m in ATTIVE if m.get("dal") and m["dal"] > ADESSO], key=lambda m: m["dal"])
 IN_CHIUSURA = [m for m in IN_CORSO if m.get("al") and m["al"] <= (OGGI + dt.timedelta(days=7)).isoformat()]
 GRATIS = [m for m in IN_CORSO if m["_ing"] in ("gratis", "di_norma_gratis")]
@@ -177,8 +183,8 @@ def testa(titolo: str, descr: str, path: str, *, og: str | None = None, ld: list
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F3EFE7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15140F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3EFE7">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -214,7 +220,7 @@ def piede() -> str:
       <a href="/gratis/">Ingresso libero</a><a href="/luoghi/">Luoghi e zone</a><a href="/archivio/">Archivio</a></div>
     <div><strong>Seguici</strong>
       <a href="{esc(IG)}" rel="noopener">Instagram @milanomostre</a><a href="/guida/">La guida della settimana</a>
-      <a href="/privacy/">Privacy e cookie</a></div>
+      <a href="/privacy/">Privacy e cookie</a><button type="button" class="link-piede" data-tour>Come si usa</button></div>
   </div>
   <p class="piccolo">Date, orari e prezzi possono cambiare: controlla sempre la fonte ufficiale prima di andare.</p>
 </div></footer>
@@ -238,15 +244,26 @@ def etichetta_ingresso(m: dict) -> str:
     return ""
 
 
+def portami(nome: str, l: dict, indirizzo=None) -> str:
+    """«Portami lì»: apre l'app di mappe del telefono (Google Maps; app.js lo gira su Apple Mappe sugli iPhone).
+    Niente mappa di terzi nella pagina: parte solo se lo tocchi."""
+    if l.get("lat") is not None:
+        meta = f'{l["lat"]},{l["lng"]}'
+    else:
+        meta = ", ".join(x for x in (nome, indirizzo or l.get("indirizzo"), "Milano") if x)
+    return (f'<a class="bott portami" href="https://www.google.com/maps/dir/?api=1&amp;destination={esc(urllib.parse.quote(meta))}" '
+            f'data-dest="{esc(meta)}" data-nome="{esc(nome)}" rel="noopener nofollow" target="_blank">Portami lì ↗</a>')
+
+
 def card(m: dict, *, con_luogo=True) -> str:
     l = m["_l"]
     t = f'{m["titolo"]} {m["sede"]} {l.get("zona_nome", "")} {CATEGORIE[m["_cat"]]} {m.get("descrizione", "")}'
-    return f"""<article class="m" data-slug="{esc(m['slug'])}" data-dal="{esc(m.get('dal') or '')}" data-al="{esc(m.get('al') or '')}" data-cat="{m['_cat']}" data-zona="{esc(l.get('zona', 'altre-zone'))}" data-tipo="{esc(l.get('tipo', 'galleria'))}" data-ing="{m['_ing']}" data-luogo="{esc(m['luogo'])}" data-t="{esc(slug_ascii(t).replace('-', ' '))}">
-  <div class="m-riga"><span class="badge" data-badge></span><button class="salva" type="button" aria-label="Salva questa mostra" aria-pressed="false" data-salva="{esc(m['slug'])}">☆</button></div>
-  <h3 class="serif"><a href="/mostra/{esc(m['slug'])}/">{esc(m['titolo'])}</a></h3>
-  {f'<p class="m-sede">{esc(m["sede"])}<span> · {esc(l.get("zona_nome", ""))}</span></p>' if con_luogo else ''}
+    return f"""<article class="m" data-slug="{esc(m['slug'])}" data-dal="{esc(m.get('dal') or '')}" data-al="{esc(m.get('al') or '')}" data-cat="{m['_cat']}" data-zona="{esc(l.get('zona', 'altre-zone'))}" data-tipo="{esc(l.get('tipo', 'galleria'))}" data-ing="{m['_ing']}" data-luogo="{esc(m['luogo'])}" data-titolo="{esc(m['titolo'])}" data-sede="{esc(m['sede'])}" data-indirizzo="{esc(m.get('indirizzo') or l.get('indirizzo') or '')}" data-t="{esc(slug_ascii(t).replace('-', ' '))}">
+  <div class="m-riga"><span class="badge" data-badge></span>{etichetta_ingresso(m)}</div>
+  <h3 class="serif"><span class="m-ico" aria-hidden="true">{ICONE[m['_cat']]}</span><a href="/mostra/{esc(m['slug'])}/">{esc(m['titolo'])}</a></h3>
+  {f'<p class="m-sede">{esc(m["sede"])}<span class="m-zona">{esc(l.get("zona_nome", ""))}</span></p>' if con_luogo else ''}
   <p class="m-date">{esc(periodo(m, corto=True))}</p>
-  <p class="m-cat">{esc(CATEGORIE[m['_cat']])} {etichetta_ingresso(m)}</p>
+  <div class="m-az" role="group" aria-label="Azioni"><button type="button" class="salva-g" data-salva="{esc(m['slug'])}" aria-pressed="false">☆ Salva</button><button type="button" data-az="cal">Calendario</button><button type="button" data-az="cond">Condividi</button></div>
 </article>"""
 
 
@@ -308,16 +325,18 @@ def ld_brodo(voci: list[tuple[str, str]]) -> dict:
 # ───────────────────────── pagine ─────────────────────────
 
 def barra_filtri() -> str:
-    cats = "".join(f'<button type="button" class="chip" data-cat="{k}" aria-pressed="false">{esc(v)}</button>'
+    tess = "".join(f'<button type="button" class="tessera" data-cat="{k}" aria-pressed="false"><i aria-hidden="true">{ICONE[k]}</i>'
+                   f'<b>{esc(TESSERE.get(k, v))}</b><span data-n-cat="{k}">{sum(1 for m in ATTIVE if m["_cat"] == k)}</span></button>'
                    for k, v in CATEGORIE.items() if k != "altro" and any(m["_cat"] == k for m in ATTIVE))
     zone = "".join(f'<option value="{k}">{esc(v["nome"])} ({len(v["m"])})</option>'
                    for k, v in sorted(zone_attive().items(), key=lambda kv: (kv[0] == "altre-zone", -len(kv[1]["m"]))))
     tipi = "".join(f'<option value="{k}">{esc(v)}</option>' for k, v in TIPI_PLURALE.items())
+    ico = lambda d: f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{d}</svg>'
     return f"""<section class="barra" id="barra" aria-label="Filtri">
   <div class="largo">
     <div class="riga-cerca">
       <label class="cerca"><span class="sr">Cerca una mostra, un artista o un luogo</span>
-        <input type="search" id="cerca" placeholder="Cerca mostra, artista, luogo…" autocomplete="off" enterkeyhint="search"></label>
+        <input type="search" id="cerca" placeholder="Cerca mostre, artisti, luoghi…" autocomplete="off" enterkeyhint="search"></label>
       <div class="vista" role="group" aria-label="Vista">
         <button type="button" data-vista="lista" aria-pressed="true">Lista</button>
         <button type="button" data-vista="mappa" aria-pressed="false">Mappa</button>
@@ -328,18 +347,23 @@ def barra_filtri() -> str:
       <button type="button" class="chip q" data-quando="chiusura" aria-pressed="false">In chiusura</button>
       <button type="button" class="chip q" data-quando="arrivo" aria-pressed="false">In arrivo</button>
       <button type="button" class="chip q" data-quando="tutte" aria-pressed="false">Tutte</button>
-      <button type="button" class="chip q grat" data-gratis aria-pressed="false">Ingresso libero</button>
-      <button type="button" class="chip q" data-solo-salvati aria-pressed="false">★ Salvate <span id="n-salvate"></span></button>
     </div>
-    <div class="riga-cat" role="group" aria-label="Categoria">{cats}</div>
-    <details class="altri-filtri" id="altri">
-      <summary>Altri filtri</summary>
+    <div class="tessere" role="group" aria-label="Categoria">{tess}</div>
+    <div class="riga-az" role="group" aria-label="Altri filtri">
+      <button type="button" class="pill" id="b-filtri" aria-expanded="false" aria-controls="pannello">{ico('<path d="M4 6h16M7 12h10M10 18h4"/>')} Filtri <span id="n-filtri"></span></button>
+      <button type="button" class="pill" id="b-vicino" aria-pressed="false">{ico('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')} Vicino a me</button>
+      <button type="button" class="pill" data-nov aria-pressed="false">✦ Novità</button>
+      <button type="button" class="pill" data-gratis aria-pressed="false">Ingresso libero</button>
+      <button type="button" class="pill" data-solo-salvati aria-pressed="false">★ Salvate <span id="n-salvate"></span></button>
+    </div>
+    <div class="pannello" id="pannello" hidden>
       <div class="filtri-griglia">
         <label>Zona<select id="f-zona"><option value="">Tutte le zone</option>{zone}</select></label>
         <label>Tipo di luogo<select id="f-tipo"><option value="">Tutti</option>{tipi}</select></label>
         <label>Ordina<select id="f-ord"><option value="chiusura">Chiusura più vicina</option><option value="apertura">Aperte da meno tempo</option><option value="az">A–Z</option></select></label>
       </div>
-    </details>
+      <p class="pannello-az"><button type="button" class="link" id="azzera-pannello">Azzera tutti i filtri</button></p>
+    </div>
   </div>
 </section>"""
 
@@ -357,8 +381,8 @@ def pagina_home() -> str:
     h += f"""<section class="eroe"><div class="largo">
   <p class="occhiello">Milano · aggiornato il {esc(lungo(OGGI))}</p>
   <h1 class="serif">Le mostre di Milano, <em>tutte</em></h1>
-  <p class="lead"><strong id="n-aperte">{n}</strong> mostre aperte ora, <strong>{len(IN_ARRIVO)}</strong> in arrivo.
-     Musei, fondazioni, gallerie e spazi indipendenti, con la fonte ufficiale di ognuna.</p>
+  <p class="lead"><strong id="n-aperte">{n}</strong> mostre aperte ora e <strong>{len(IN_ARRIVO)}</strong> in arrivo, in {len(LUOGHI_ATTIVI)} luoghi.
+     Tocca una mostra per i dettagli e la fonte.</p>
 </div></section>
 {barra_filtri()}
 <section class="largo risultati" id="risultati">
@@ -414,13 +438,12 @@ def pagina_mostra(m: dict) -> str:
              if m.get("fonte") else "")
     mappa = ""
     if l.get("lat") is not None:
-        mappa = (f'<a class="bott" href="https://www.openstreetmap.org/?mlat={l["lat"]}&amp;mlon={l["lng"]}#map=17/{l["lat"]}/{l["lng"]}" '
-                 f'rel="noopener" target="_blank">Vedi sulla mappa ↗</a>')
+        mappa = portami(m["sede"], l, m.get("indirizzo"))
     stessi = [x for x in ATTIVE if x["luogo"] == m["luogo"] and x["slug"] != m["slug"]][:6]
     simili = [x for x in IN_CORSO if x["_cat"] == m["_cat"] and x["slug"] != m["slug"] and x["luogo"] != m["luogo"]][:6]
     h += f"""<article class="largo scheda" data-slug="{esc(m['slug'])}" data-dal="{esc(m.get('dal') or '')}" data-al="{esc(m.get('al') or '')}" data-titolo="{esc(m['titolo'])}" data-sede="{esc(m['sede'])}" data-indirizzo="{esc(m.get('indirizzo') or l.get('indirizzo') or '')}">
   <nav class="briciole" aria-label="Percorso"><a href="/">Mostre</a> › <a href="/luogo/{esc(m['luogo'])}/">{esc(m['sede'])}</a></nav>
-  <p class="occhiello"><span class="badge" data-badge></span> {esc(CATEGORIE[m['_cat']])}</p>
+  <p class="occhiello"><span class="badge" data-badge></span> <span aria-hidden="true">{ICONE[m['_cat']]}</span> {esc(CATEGORIE[m['_cat']])}</p>
   <h1 class="serif">{esc(m['titolo'])}</h1>
   {f'<p class="lead">{esc(m["descrizione"])}</p>' if m.get('descrizione') else ''}
   <dl class="dati">{dl}</dl>
@@ -452,8 +475,7 @@ def pagina_luogo(s: str, l: dict, ms: list) -> str:
     h = testa(titolo, d, f"/luogo/{s}/", ld=[loc, ld_brodo([("Luoghi", "/luoghi/"), (l["nome"], f"/luogo/{s}/")])])
     h += cima("/luoghi/")
     sito = f'<a class="bott" href="{esc(l["sito"])}" rel="noopener" target="_blank">Sito del luogo ↗</a>' if l.get("sito") else ""
-    mappa = (f'<a class="bott" href="https://www.openstreetmap.org/?mlat={l["lat"]}&amp;mlon={l["lng"]}#map=17/{l["lat"]}/{l["lng"]}" rel="noopener" target="_blank">Vedi sulla mappa ↗</a>'
-             if l.get("lat") is not None else "")
+    mappa = portami(l["nome"], l, l.get("indirizzo"))
     chiuse = [m for m in CONCLUSE if m["luogo"] == s][:12]
     h += f"""<section class="largo scheda">
   <nav class="briciole" aria-label="Percorso"><a href="/luoghi/">Luoghi</a> › {esc(l['nome'])}</nav>
@@ -581,13 +603,14 @@ def pagina_privacy() -> str:
   Non abbiamo un responsabile della protezione dei dati (DPO): per un sito come questo non è obbligatorio.</p>
   {stat}
   <h2 class="serif">Cosa resta nel tuo dispositivo</h2>
-  <p>Quando salvi una mostra con la stella, l'elenco resta nel tuo browser (<code>localStorage</code>, chiave <code>ms_salvate</code>): non viene mai
-  inviato a noi né a nessun altro. Puoi toglierlo quando vuoi con il bottone qui sotto o dalle impostazioni del browser. Se installi il sito come app,
+  <p>Quando salvi una mostra con la stella, l'elenco resta nel tuo browser (<code>localStorage</code>, chiave <code>ms_salvate</code>), e per non rifarti vedere il giro di benvenuto
+  ricordiamo che l'hai visto (chiave <code>ms_tour</code>): niente di questo viene inviato a noi né a nessun altro. Puoi toglierlo quando vuoi con il bottone qui sotto o dalle impostazioni del browser. Se installi il sito come app,
   il browser conserva una copia dei file per farlo funzionare più in fretta.</p>
   <p><button type="button" class="bott" id="b-cancella">Cancella i dati salvati sul mio dispositivo</button> <span id="esito-cancella" class="muto"></span></p>
   <h2 class="serif">Mappa e font</h2>
   <p>La mappa, i caratteri e tutti i file del sito sono serviti da questo stesso sito: nessun servizio esterno riceve il tuo indirizzo IP per
-  disegnarli. La posizione del dispositivo non viene mai richiesta. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
+  disegnarli. La posizione del dispositivo viene chiesta solo se tocchi «Vicino a me»: resta nella pagina e serve a calcolare le distanze, non viene inviata a nessuno.
+  «Portami lì» apre l'app di mappe del tuo telefono (Google Maps o Apple Mappe) solo quando lo tocchi. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
   dati Protomaps. Il sito è ospitato su GitHub Pages, che può registrare gli indirizzi IP dei visitatori per sicurezza.</p>
   <h2 class="serif">I link in uscita</h2>
   <p>Il bottone «Vai alla fonte» porta al sito del museo o della galleria, che ha le sue regole di privacy. Anche Instagram, se segui il link al profilo.</p>
