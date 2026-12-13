@@ -145,11 +145,41 @@ def zone_attive():
     return z
 
 
-# ───────────────────────── pezzi di pagina ─────────────────────────
+# Le parole chiave (dati/parole-chiave.json, tools/parole_chiave.py): sulle schede e nel filtro «Com'è la mostra».
+PAROLE = {k: v for k, v in json.loads((BASE / "dati" / "parole-chiave.json").read_text()).items()
+          if not k.startswith("_")} if (BASE / "dati" / "parole-chiave.json").exists() else {}
+for m in arch:
+    m["_kw"] = PAROLE.get(m["slug"], [])[:4]
+# Le pagine categoria e zona esistono solo con abbastanza mostre (MIN_AGGREGATO): i link puntano solo a quelle.
+CATEGORIE_PAGINE = [k for k in CATEGORIE if k != "altro" and sum(1 for m in ATTIVE if m["_cat"] == k) >= MIN_AGGREGATO]
+ZONE_PAGINE = {z for z, v in zone_attive().items() if z != "altre-zone" and len(v["m"]) >= MIN_AGGREGATO}
 
-NAV = [("/", "Mostre"), ("/in-chiusura/", "In chiusura"), ("/gratis/", "Gratis"), ("/luoghi/", "Luoghi"),
-       ("/guida/", "La guida")]
+
+# ───────────────────────── pezzi di pagina ─────────────────────────
+#
+# Dal 13/12/2026 il sito ha la stessa struttura di eventibergamo.it (Ale: «struttura identica, stile di
+# Milano Mostre»): una colonna sola (`main.guscio#app`), testata col marchio, occhiello, titolo con la
+# seconda riga in colore, la pillola dei numeri, le liste `ul.lista` con le schede, il piede. La home
+# la ridisegna app.js da /dati/corrente.json; qui si scrive la stessa cosa in HTML, per Google e per
+# chi non ha JavaScript. Stesse classi di stile.css: se cambia il markup di una riga, cambia anche
+# riga() in app.js.
+
 IG = CFG["instagram"]
+EMAIL = (CFG.get("privacy") or {}).get("email", "").strip()
+PORTE = [("/in-chiusura/", "Ultimi giorni"), ("/in-arrivo/", "In arrivo"), ("/gratis/", "Gratis"),
+         ("/luoghi/", "Luoghi"), ("/guida/", "La guida")]
+
+# Aspetto (testo più grande, alto contrasto): lo scelgono i link nel piede, resta in localStorage
+# `ms_aspetto` (vedi /privacy/). Sta nella testa per non far lampeggiare la pagina. Mette anche html.js:
+# senza JavaScript la home si vede subito, con JavaScript aspetta che app.js l'abbia disegnata.
+ASPETTO = """<script>(function(){var h=document.documentElement,K="ms_aspetto",C={g:"testo-grande",c:"contrasto"};h.classList.add("js");
+function leggi(){try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return {}}}
+var a=leggi();for(var k in C)if(a[k])h.classList.add(C[k]);
+function segna(){document.querySelectorAll("[data-aspetto]").forEach(function(b){b.setAttribute("aria-pressed",h.classList.contains(C[b.dataset.aspetto]))})}
+document.addEventListener("DOMContentLoaded",segna);window.msSegnaAspetto=segna;
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-aspetto]");if(!b)return;
+var k=b.dataset.aspetto,on=!h.classList.contains(C[k]);h.classList.toggle(C[k],on);var a=leggi();if(on)a[k]=1;else delete a[k];
+try{if(Object.keys(a).length)localStorage.setItem(K,JSON.stringify(a));else localStorage.removeItem(K)}catch(x){}segna();});})();</script>"""
 
 
 def goatcounter() -> str:
@@ -183,65 +213,163 @@ def testa(titolo: str, descr: str, path: str, *, og: str | None = None, ld: list
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="geo.region" content="IT-MI">
+<meta name="geo.placename" content="Milano">
 <meta name="theme-color" content="#F3EFE7">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/font/noto-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/font/noto-serif-display-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{firma('stile.css')}">
+{ASPETTO}
 {extra_head}{ld_html}
 {goatcounter()}
 </head>
 """
 
 
-def cima(attivo: str = "") -> str:
-    voci = "".join(f'<a href="{u}"{" aria-current=\"page\"" if u == attivo else ""}>{esc(t)}</a>' for u, t in NAV)
+def marchio(profilo=False) -> str:
+    bott = '\n        <button type="button" class="bott apri-profilo" data-azione="profilo">Profilo</button>' if profilo else ""
+    return f'<div class="marchio"><a href="/"><span class="punto"></span><b>Milano <span>Mostre</span></b></a>{bott}</div>'
+
+
+def cima(app_attr: str = "") -> str:
     return f"""<body>
-<a class="salta" href="#contenuto">Vai al contenuto</a>
-<header class="testata"><div class="largo">
-  <a class="logo serif" href="/" aria-label="Milano Mostre, pagina iniziale">Milano <b>Mostre</b></a>
-  <nav class="menu" aria-label="Principale">{voci}</nav>
-</div></header>
-<main id="contenuto">
+  <main class="guscio" id="app"{app_attr}>
 """
 
 
-def piede() -> str:
-    return f"""</main>
-<footer class="piede"><div class="largo">
-  <div class="piede-griglia">
-    <div><strong class="serif">Milano Mostre</strong>
-      <p>Tutte le mostre di Milano in un posto solo: musei, fondazioni, gallerie e spazi indipendenti. Ogni mostra rimanda alla pagina ufficiale da cui arriva.</p></div>
-    <div><strong>Esplora</strong>
-      <a href="/">Tutte le mostre</a><a href="/in-chiusura/">Ultimi giorni</a><a href="/in-arrivo/">Prossime aperture</a>
-      <a href="/gratis/">Ingresso libero</a><a href="/luoghi/">Luoghi e zone</a><a href="/archivio/">Archivio</a></div>
-    <div><strong>Seguici</strong>
-      <a href="{esc(IG)}" rel="noopener">Instagram @milanomostre</a><a href="/guida/">La guida della settimana</a>
-      <a href="/privacy/">Privacy e cookie</a><button type="button" class="link-piede" data-tour>Come si usa</button></div>
-  </div>
-  <p class="piccolo">Date, orari e prezzi possono cambiare: controlla sempre la fonte ufficiale prima di andare.</p>
-</div></footer>
+def tabs(voci, label="Sezioni", cls="tabs") -> str:
+    return f'<nav class="{cls}" aria-label="{esc(label)}">' + "".join(f'<a class="tab" href="{esc(u)}">{esc(t)}</a>' for u, t in voci) + "</nav>"
+
+
+def intestazione(occhiello: str, h1: str, em: str = "", pillola: str = "", sommario: str = "", sopra: str = "", sotto: str = "") -> str:
+    """La testata delle pagine statiche, come le pagine categoria/locale di eventibergamo."""
+    return f"""    <header>
+      {marchio()}
+      {sopra}
+      <div class="occhiello"><span>{occhiello}</span></div>
+      <h1>{esc(h1)}{f'<em>{esc(em)}</em>' if em else ''}</h1>
+      {f'<div class="pillola">{pillola}</div>' if pillola else ''}
+      {f'<p class="sommario">{sommario}</p>' if sommario else ''}
+      {sotto}
+    </header>
+"""
+
+
+def piede(home=False) -> str:
+    cats = " · ".join(f'<a href="/categoria/{k}/">{esc(CATEGORIE[k])}</a>' for k in CATEGORIE_PAGINE)
+    return f"""    <footer class="piede">
+      <div class="occhiello"><span>Seguici</span></div>
+      <div class="contatti"><a href="{esc(IG)}" rel="noopener">@milanomostre</a></div>
+      <p class="minuto">Tocca una mostra per aprire la sua pagina, con il link alla fonte ufficiale. «Di norma gratis» vuol dire
+        galleria privata, che di solito non fa pagare; <strong>n.d.</strong> che le fonti non pubblicano il prezzo. Date e orari
+        possono cambiare: controlla sempre la fonte prima di andare.</p>
+      <p class="minuto"><a href="/">Tutte le mostre</a> · <button type="button" class="link" data-azione="tour">Come funziona il sito</button> ·
+        <a href="/guida/">La guida della settimana</a> · <a href="/archivio/">Archivio</a> · <a href="/privacy/">Privacy e cookie</a></p>
+      <p class="minuto piede-link"><a href="/in-chiusura/">Ultimi giorni</a> · <a href="/in-arrivo/">In arrivo</a> · <a href="/gratis/">Gratis</a> ·
+        <a href="/luoghi/">Luoghi e zone</a>{' · ' + cats if cats else ''}</p>
+      <p class="minuto aspetto">Aspetto: <button type="button" class="link" data-aspetto="g" aria-pressed="false">Testo più grande</button> ·
+        <button type="button" class="link" data-aspetto="c" aria-pressed="false">Alto contrasto</button></p>
+    </footer>
+  </main>
 <script src="{firma('app.js')}" defer></script>
 </body>
 </html>
 """
 
 
-def badge(m: dict) -> str:
-    return f'<span class="badge" data-badge></span>'
+def prezzo_breve(m: dict) -> str:
+    """Il bollino del prezzo: il numero solo quando la fonte lo scrive chiaro in testa
+    («15 €», «Intero 14 €», «€ 12»); altrimenti «biglietto». Il testo intero sta nella pagina."""
+    t = (m.get("prezzo") or "").strip()
+    x = re.match(r"^(?:intero:?\s*)?(?:€\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s*(?:–|-)\s*(\d+(?:[.,]\d{1,2})?))?\s*(?:€|euro)?", t, re.I)
+    if x and ("€" in t[:x.end() + 2] or "euro" in t.lower()[:x.end() + 6]):
+        a = x.group(1).replace(".00", "").replace(",00", "").replace(".", ",")
+        return f"{a}–{x.group(2).replace(',00', '').replace('.00', '')}€" if x.group(2) else f"{a}€"
+    return "biglietto"
 
 
-def etichetta_ingresso(m: dict) -> str:
+def badge_prezzo(m: dict) -> tuple[str, str, str]:
+    """(testo, classe, title): stesse regole di badgePrezzo() in app.js."""
     if m["_ing"] == "gratis":
-        return '<span class="ing gratis">Gratis</span>'
+        return "gratis", "prezzo", ""
     if m["_ing"] == "di_norma_gratis":
-        return '<span class="ing norma" title="Le gallerie private sono di norma a ingresso libero; controlla la fonte">Di norma gratis</span>'
+        return "di norma gratis", "prezzo norma", "Le gallerie private sono di norma a ingresso libero: controlla la fonte"
     if m["_ing"] == "pagamento":
-        return f'<span class="ing">{esc(m["prezzo"])}</span>'
-    return ""
+        return prezzo_breve(m), "prezzo pay", ""
+    return "n.d.", "prezzo nd", "Prezzo non pubblicato dalle fonti"
+
+
+def colonna_data(m: dict) -> str:
+    if m.get("dal") and m["dal"] > ADESSO:
+        return f'<div class="ora"><small class="pre">dal</small>{esc(breve(data(m["dal"])))}</div>'
+    if m.get("al"):
+        return f'<div class="ora"><small class="pre">fino al</small>{esc(breve(data(m["al"])))}</div>'
+    return '<div class="ora"><small class="pre">aperta</small>—</div>'
+
+
+def altra_data(m: dict) -> str:
+    """La riga piccola sotto il luogo: l'altra data, quella che la colonna grande non dice (come altraData() in app.js)."""
+    if m.get("dal") and m["dal"] > ADESSO:
+        t = f"fino al {breve(data(m['al']), True)}" if m.get("al") else ""
+    elif m.get("dal"):
+        d = data(m["dal"])
+        t = f"aperta dal {breve(d, d.year != OGGI.year)}"
+    else:
+        t = ""
+    return f'<div class="periodo">{esc(t)}</div>' if t else ""
+
+
+def riga(m: dict, *, con_luogo=True) -> str:
+    """Una scheda di lista: stesso markup di riga() in app.js (senza Salva/Calendario/Condividi, come
+    le liste statiche di eventibergamo). `data-al` serve al browser per nascondere le mostre finite."""
+    l = m["_l"]
+    testo, cls, tit = badge_prezzo(m)
+    kw = "".join(f"<span>{esc(k)}</span>" for k in m["_kw"])
+    dove = (f'<a href="/luogo/{esc(m["luogo"])}/">{esc(m["sede"])}</a> ' if con_luogo else "") + (
+        f'<span class="zona" data-z="{esc(l.get("zona", ""))}">{esc(l.get("zona_nome", ""))}</span>' if l.get("zona_nome") else "")
+    return f"""<li data-cat="{m['_cat']}" data-al="{esc(m.get('al') or '')}">
+        {colonna_data(m)}
+        <div class="corpo">
+          <div class="nome"><i>{ICONE[m['_cat']]}</i><a class="vai" href="/mostra/{esc(m['slug'])}/">{esc(m['titolo'])}</a></div>
+          <div class="dove">{dove}</div>
+          {altra_data(m)}{f'<div class="kw">{kw}</div>' if kw else ''}
+        </div>
+        <div class="{cls}"{f' title="{esc(tit)}"' if tit else ''}>{esc(testo)}</div>
+      </li>"""
+
+
+def lista(ms: list, *, con_luogo=True) -> str:
+    return '<ul class="lista">' + "".join(riga(m, con_luogo=con_luogo) for m in ms) + "</ul>"
+
+
+def gruppi(ms: list) -> list[tuple[str, str, list]]:
+    """Le sezioni della lista, come sezioni() in app.js: ultimi giorni, poi per mese di chiusura,
+    poi le aperture per mese."""
+    fine_sett = (OGGI + dt.timedelta(days=6)).isoformat()
+    out: dict = {}
+    for m in ms:
+        if m.get("dal") and m["dal"] > ADESSO:
+            d = data(m["dal"])
+            k = (f"2-{m['dal'][:7]}", f"Aprono a {MESI[d.month - 1]}" + (f" {d.year}" if d.year != OGGI.year else ""))
+        elif m.get("al") and m["al"] <= fine_sett:
+            k = ("0", "Ultimi giorni")
+        elif m.get("al"):
+            d = data(m["al"])
+            k = (f"1-{m['al'][:7]}", f"Fino a {MESI[d.month - 1]}" + (f" {d.year}" if d.year != OGGI.year else ""))
+        else:
+            k = ("1-9999", "Senza data di chiusura")
+        out.setdefault(k, []).append(m)
+    return [(o, t, v) for (o, t), v in sorted(out.items())]
+
+
+def sezioni_html(ms: list, *, con_luogo=True) -> str:
+    return "".join(f'<section class="giorno{" oggi" if o == "0" else ""}"><h2>{esc(t)}</h2>{lista(v, con_luogo=con_luogo)}</section>'
+                   for o, t, v in gruppi(ms))
 
 
 def portami(nome: str, l: dict, indirizzo=None) -> str:
@@ -252,25 +380,7 @@ def portami(nome: str, l: dict, indirizzo=None) -> str:
     else:
         meta = ", ".join(x for x in (nome, indirizzo or l.get("indirizzo"), "Milano") if x)
     return (f'<a class="bott portami" href="https://www.google.com/maps/dir/?api=1&amp;destination={esc(urllib.parse.quote(meta))}" '
-            f'data-dest="{esc(meta)}" data-nome="{esc(nome)}" rel="noopener nofollow" target="_blank">Portami lì ↗</a>')
-
-
-def card(m: dict, *, con_luogo=True) -> str:
-    l = m["_l"]
-    t = f'{m["titolo"]} {m["sede"]} {l.get("zona_nome", "")} {CATEGORIE[m["_cat"]]} {m.get("descrizione", "")}'
-    return f"""<article class="m" data-slug="{esc(m['slug'])}" data-dal="{esc(m.get('dal') or '')}" data-al="{esc(m.get('al') or '')}" data-cat="{m['_cat']}" data-zona="{esc(l.get('zona', 'altre-zone'))}" data-tipo="{esc(l.get('tipo', 'galleria'))}" data-ing="{m['_ing']}" data-luogo="{esc(m['luogo'])}" data-titolo="{esc(m['titolo'])}" data-sede="{esc(m['sede'])}" data-indirizzo="{esc(m.get('indirizzo') or l.get('indirizzo') or '')}" data-t="{esc(slug_ascii(t).replace('-', ' '))}">
-  <div class="m-riga"><span class="badge" data-badge></span>{etichetta_ingresso(m)}</div>
-  <h3 class="serif"><span class="m-ico" aria-hidden="true">{ICONE[m['_cat']]}</span><a href="/mostra/{esc(m['slug'])}/">{esc(m['titolo'])}</a></h3>
-  {f'<p class="m-sede">{esc(m["sede"])}<span class="m-zona">{esc(l.get("zona_nome", ""))}</span></p>' if con_luogo else ''}
-  <p class="m-date">{esc(periodo(m, corto=True))}</p>
-  <div class="m-az" role="group" aria-label="Azioni"><button type="button" class="salva-g" data-salva="{esc(m['slug'])}" aria-pressed="false">☆ Salva</button><button type="button" data-az="cal">Calendario</button><button type="button" data-az="cond">Condividi</button></div>
-</article>"""
-
-
-def lista(ms: list, *, vuota="Nessuna mostra al momento.", con_luogo=True) -> str:
-    if not ms:
-        return f'<p class="vuoto">{esc(vuota)}</p>'
-    return '<div class="elenco" id="elenco">' + "".join(card(m, con_luogo=con_luogo) for m in ms) + "</div>"
+            f'data-dest="{esc(meta)}" rel="noopener nofollow" target="_blank">Portami lì ↗</a>')
 
 
 def scrivi(path: str, contenuto: str, priorita="0.5", sitemap=True):
@@ -324,86 +434,38 @@ def ld_brodo(voci: list[tuple[str, str]]) -> dict:
 
 # ───────────────────────── pagine ─────────────────────────
 
-def barra_filtri() -> str:
-    tess = "".join(f'<button type="button" class="tessera" data-cat="{k}" aria-pressed="false"><i aria-hidden="true">{ICONE[k]}</i>'
-                   f'<b>{esc(TESSERE.get(k, v))}</b><span data-n-cat="{k}">{sum(1 for m in ATTIVE if m["_cat"] == k)}</span></button>'
-                   for k, v in CATEGORIE.items() if k != "altro" and any(m["_cat"] == k for m in ATTIVE))
-    zone = "".join(f'<option value="{k}">{esc(v["nome"])} ({len(v["m"])})</option>'
-                   for k, v in sorted(zone_attive().items(), key=lambda kv: (kv[0] == "altre-zone", -len(kv[1]["m"]))))
-    tipi = "".join(f'<option value="{k}">{esc(v)}</option>' for k, v in TIPI_PLURALE.items())
-    ico = lambda d: f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{d}</svg>'
-    return f"""<section class="barra" id="barra" aria-label="Filtri">
-  <div class="largo">
-    <div class="riga-cerca">
-      <label class="cerca"><span class="sr">Cerca una mostra, un artista o un luogo</span>
-        <input type="search" id="cerca" placeholder="Cerca mostre, artisti, luoghi…" autocomplete="off" enterkeyhint="search"></label>
-      <div class="vista" role="group" aria-label="Vista">
-        <button type="button" data-vista="lista" aria-pressed="true">Lista</button>
-        <button type="button" data-vista="mappa" aria-pressed="false">Mappa</button>
-      </div>
-    </div>
-    <div class="riga-quando" role="group" aria-label="Quando">
-      <button type="button" class="chip q" data-quando="ora" aria-pressed="true">Aperte ora</button>
-      <button type="button" class="chip q" data-quando="chiusura" aria-pressed="false">In chiusura</button>
-      <button type="button" class="chip q" data-quando="arrivo" aria-pressed="false">In arrivo</button>
-      <button type="button" class="chip q" data-quando="tutte" aria-pressed="false">Tutte</button>
-    </div>
-    <div class="tessere" role="group" aria-label="Categoria">{tess}</div>
-    <div class="riga-az" role="group" aria-label="Altri filtri">
-      <button type="button" class="pill" id="b-filtri" aria-expanded="false" aria-controls="pannello">{ico('<path d="M4 6h16M7 12h10M10 18h4"/>')} Filtri <span id="n-filtri"></span></button>
-      <button type="button" class="pill" id="b-vicino" aria-pressed="false">{ico('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')} Vicino a me</button>
-      <button type="button" class="pill" data-nov aria-pressed="false">✦ Novità</button>
-      <button type="button" class="pill" data-gratis aria-pressed="false">Ingresso libero</button>
-      <button type="button" class="pill" data-solo-salvati aria-pressed="false">★ Salvate <span id="n-salvate"></span></button>
-    </div>
-    <div class="pannello" id="pannello" hidden>
-      <div class="filtri-griglia">
-        <label>Zona<select id="f-zona"><option value="">Tutte le zone</option>{zone}</select></label>
-        <label>Tipo di luogo<select id="f-tipo"><option value="">Tutti</option>{tipi}</select></label>
-        <label>Ordina<select id="f-ord"><option value="chiusura">Chiusura più vicina</option><option value="apertura">Aperte da meno tempo</option><option value="az">A–Z</option></select></label>
-      </div>
-      <p class="pannello-az"><button type="button" class="link" id="azzera-pannello">Azzera tutti i filtri</button></p>
-    </div>
-  </div>
-</section>"""
+CARICAMENTO = ('<div class="caricamento" role="status" aria-live="polite"><p class="car-testo"><span class="car-punto"></span>Carico le mostre…</p>'
+               '<div class="car-barra"><i></i><i></i><i></i><i></i></div><div class="car-titolo"></div>'
+               + '<div class="car-scheda"><b></b><span></span><span></span><em></em></div>' * 4 + '</div>')
 
 
 def pagina_home() -> str:
     n = len(IN_CORSO)
     titolo = "Mostre a Milano: tutte le mostre in corso e in arrivo | Milano Mostre"
     descr = (f"{n} mostre aperte a Milano oggi: musei, fondazioni, gallerie e spazi indipendenti. "
-             "Filtra per zona, categoria e ingresso libero, o cerca sulla mappa.")
+             "Filtra per zona, categoria, parole chiave e ingresso libero, o cerca sulla mappa.")
     ld = [ld_lista(ATTIVE), {"@context": "https://schema.org", "@type": "WebSite", "name": "Milano Mostre", "url": DOMINIO + "/",
                               "potentialAction": {"@type": "SearchAction", "target": DOMINIO + "/?q={q}",
                                                   "query-input": "required name=q"}}]
-    h = testa(titolo, descr, "/", ld=ld, extra_head='<link rel="stylesheet" href="/mappa/maplibre-gl.css">')
-    h += cima("/")
-    h += f"""<section class="eroe"><div class="largo">
-  <p class="occhiello">Milano · aggiornato il {esc(lungo(OGGI))}</p>
-  <h1 class="serif">Le mostre di Milano, <em>tutte</em></h1>
-  <p class="lead"><strong id="n-aperte">{n}</strong> mostre aperte ora e <strong>{len(IN_ARRIVO)}</strong> in arrivo, in {len(LUOGHI_ATTIVI)} luoghi.
-     Tocca una mostra per i dettagli e la fonte.</p>
-</div></section>
-{barra_filtri()}
-<section class="largo risultati" id="risultati">
-  <p class="conta" id="conta" aria-live="polite"></p>
-  {lista(ATTIVE)}
-  <p class="vuoto" id="vuoto" hidden>Nessuna mostra con questi filtri. <button type="button" class="link" id="azzera">Azzera i filtri</button></p>
-  <div class="mappa-box" id="mappa-box" hidden>
-    <div class="mappa" id="mappa" role="region" aria-label="Mappa delle mostre"></div>
-    <p class="mappa-nota">Un punto per luogo, con il numero delle mostre che passano i filtri. Mappa © OpenStreetMap, dati Protomaps.</p>
-  </div>
-</section>
-<section class="largo testo-seo">
-  <h2 class="serif">Come funziona</h2>
-  <p>Milano Mostre raccoglie ogni settimana le mostre dei musei, delle fondazioni, delle gallerie private e degli spazi
-  indipendenti della città. Ogni scheda riporta date, luogo e, quando la fonte li scrive, orari e prezzo; il bottone «Vai alla fonte»
-  porta alla pagina ufficiale. Non inventiamo niente: se un dato non c'è, non lo scriviamo.</p>
-  <p>Le gallerie private sono di norma a ingresso libero: lo diciamo con «Di norma gratis», perché non sempre la fonte lo scrive.
-  Ogni domenica pubblichiamo la guida della settimana su <a href="{esc(IG)}" rel="noopener">Instagram</a>.</p>
-</section>
+    h = testa(titolo, descr, "/", ld=ld)
+    h += cima(' data-quando="ora"')
+    h += f"""    <header class="testata">
+      {marchio(profilo=True)}
+      <h1>Mostre <em>a Milano</em></h1>
+      <p class="sottotitolo">{n} mostre in {len({m['luogo'] for m in IN_CORSO})} luoghi: musei, fondazioni, gallerie e spazi. Tocca una mostra per i dettagli e la fonte.</p>
+      {tabs(PORTE, "Le pagine", "tabs speciali")}
+    </header>
+    {CARICAMENTO}
+    {sezioni_html(ATTIVE)}
 """
-    return h + piede()
+    return h + piede(home=True)
+
+
+def dati_pagina_mostra(m: dict) -> str:
+    l = m["_l"]
+    d = {"s": m["slug"], "t": m["titolo"], "sede": m["sede"], "dal": m.get("dal"), "al": m.get("al"),
+         "ind": m.get("indirizzo") or l.get("indirizzo")}
+    return '<script type="application/json" id="dati-mostra">' + json.dumps(d, ensure_ascii=False).replace("</", "<\\/") + "</script>\n"
 
 
 def pagina_mostra(m: dict) -> str:
@@ -419,48 +481,60 @@ def pagina_mostra(m: dict) -> str:
     h = testa(titolo, d[:300], f"/mostra/{m['slug']}/", og=og, ld=ld, tipo_og="article",
               noindex=not m["_attiva"] and not m["_conclusa"])
     h += cima()
-    righe = []
+    indirizzo = m.get("indirizzo") or l.get("indirizzo")
+    fatti = []
     if p:
-        righe.append(("Quando", esc(p)))
-    righe.append(("Dove", f'<a href="/luogo/{esc(m["luogo"])}/">{esc(m["sede"])}</a>'
-                  + (f'<br><span class="muto">{esc(m.get("indirizzo") or l.get("indirizzo"))}</span>' if (m.get("indirizzo") or l.get("indirizzo")) else "")))
+        fatti.append(("Quando", esc(p[0].upper() + p[1:])))
+    zona = ""
     if l.get("zona_nome"):
-        righe.append(("Zona", f'<a href="/zona/{esc(l["zona"])}/">{esc(l["zona_nome"])}</a>'
-                      if l.get("zona") and sum(1 for x in ATTIVE if x["_l"].get("zona") == l["zona"]) >= MIN_AGGREGATO else esc(l["zona_nome"])))
-    righe.append(("Ingresso", esc(m["_ing_testo"])))
+        zona = (f' <a class="zona" data-z="{esc(l["zona"])}" href="/zona/{esc(l["zona"])}/">{esc(l["zona_nome"])}</a>'
+                if l.get("zona") in ZONE_PAGINE else f' <span class="zona" data-z="{esc(l.get("zona", ""))}">{esc(l["zona_nome"])}</span>')
+    fatti.append(("Dove", f'<a href="/luogo/{esc(m["luogo"])}/">{esc(m["sede"])}</a>' + (f"<br>{esc(indirizzo)}" if indirizzo else "") + zona))
+    fatti.append(("Ingresso", esc(m["_ing_testo"])))
     if m.get("orari"):
-        righe.append(("Orari", esc(m["orari"])))
-    cat_link = (f'<a href="/categoria/{m["_cat"]}/">{esc(CATEGORIE[m["_cat"]])}</a>'
-                if sum(1 for x in ATTIVE if x["_cat"] == m["_cat"]) >= MIN_AGGREGATO else esc(CATEGORIE[m["_cat"]]))
-    righe.append(("Categoria", cat_link))
-    dl = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in righe)
-    fonte = (f'<a class="bott primario" href="{esc(m["fonte"])}" rel="noopener" target="_blank">Vai alla fonte ↗</a>'
+        fatti.append(("Orari", esc(m["orari"])))
+    if m["_kw"]:
+        fatti.append(("Com'è", '<span class="kw">' + "".join(f"<span>{esc(k)}</span>" for k in m["_kw"]) + "</span>"))
+    dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in fatti)
+    fonte = (f'<a class="bott pieno fonte" href="{esc(m["fonte"])}" target="_blank" rel="noopener nofollow">Vai alla fonte ↗</a>'
              if m.get("fonte") else "")
-    mappa = ""
-    if l.get("lat") is not None:
-        mappa = portami(m["sede"], l, m.get("indirizzo"))
+    mappa = portami(m["sede"], l, m.get("indirizzo"))
+    segnala = ""
+    if EMAIL:
+        oggetto = urllib.parse.quote(f"Errore su: {m['titolo']}")
+        corpo = urllib.parse.quote(f"Pagina: {DOMINIO}/mostra/{m['slug']}/\n\nCosa non va (date, luogo, prezzo, orari…):\n")
+        segnala = f'<p class="segnala"><a href="mailto:{esc(EMAIL)}?subject={oggetto}&amp;body={corpo}">Qualcosa non torna? Segnala un errore</a></p>'
+    cat = CATEGORIE[m["_cat"]]
+    cat_html = f'<a href="/categoria/{m["_cat"]}/">{esc(cat)}</a>' if m["_cat"] in CATEGORIE_PAGINE else esc(cat)
     stessi = [x for x in ATTIVE if x["luogo"] == m["luogo"] and x["slug"] != m["slug"]][:6]
     simili = [x for x in IN_CORSO if x["_cat"] == m["_cat"] and x["slug"] != m["slug"] and x["luogo"] != m["luogo"]][:6]
-    h += f"""<article class="largo scheda" data-slug="{esc(m['slug'])}" data-dal="{esc(m.get('dal') or '')}" data-al="{esc(m.get('al') or '')}" data-titolo="{esc(m['titolo'])}" data-sede="{esc(m['sede'])}" data-indirizzo="{esc(m.get('indirizzo') or l.get('indirizzo') or '')}">
-  <nav class="briciole" aria-label="Percorso"><a href="/">Mostre</a> › <a href="/luogo/{esc(m['luogo'])}/">{esc(m['sede'])}</a></nav>
-  <p class="occhiello"><span class="badge" data-badge></span> <span aria-hidden="true">{ICONE[m['_cat']]}</span> {esc(CATEGORIE[m['_cat']])}</p>
-  <h1 class="serif">{esc(m['titolo'])}</h1>
-  {f'<p class="lead">{esc(m["descrizione"])}</p>' if m.get('descrizione') else ''}
-  <dl class="dati">{dl}</dl>
-  <div class="azioni">{fonte}
-    <button type="button" class="bott" id="b-ics">Aggiungi al calendario</button>
-    <button type="button" class="bott" id="b-condividi">Condividi</button>
-    <button type="button" class="bott salva-g" data-salva="{esc(m['slug'])}" aria-pressed="false">☆ Salva</button>
-    {mappa}</div>
-  <p class="nota-fonte">{'Le informazioni vengono dalla pagina ufficiale linkata sopra.' if m.get('fonte') else ''}
-     Controlla sempre date e orari sulla fonte prima di andare{'; ' + esc(m['_ing_testo']) + '.' if m['_ing'] == 'di_norma_gratis' else '.'}</p>
-</article>
+    h += f"""    <header>
+      {marchio()}
+      {tabs([("/", "← Tutte le mostre"), (f"/luogo/{m['luogo']}/", m["sede"])])}
+    </header>
+    <article class="scheda">
+      <div class="occhiello"><span>{ICONE[m['_cat']]} {cat_html}</span></div>
+      <h1 class="lungo">{esc(m['titolo'])}</h1>
+      <p class="anticipo" id="avviso-data" hidden></p>
+      {f'<p class="sommario">{esc(m["descrizione"])}</p>' if m.get('descrizione') else ''}
+      <dl class="fatti">{dl}</dl>
+      <div class="azioni">{fonte}
+        <button type="button" class="bott" data-gesto="condividi" hidden>Condividi</button>
+        <button type="button" class="bott" data-gesto="calendario" hidden>Calendario</button>
+        <button type="button" class="bott" data-gesto="salva" aria-pressed="false" hidden>☆ Salva</button>
+        {mappa}
+      </div>
+      <p class="minuto nota-fonte">{'Le informazioni vengono dalla pagina ufficiale linkata sopra. ' if m.get('fonte') else ''}Controlla sempre date e orari sulla fonte prima di andare.</p>
+      {segnala}
+    </article>
 """
     if stessi:
-        h += f'<section class="largo"><h2 class="serif">Altre mostre a {esc(m["sede"])}</h2>{lista(stessi, con_luogo=False)}</section>'
+        h += f'    <section class="giorno"><h2>Anche a {esc(m["sede"])}</h2>{lista(stessi, con_luogo=False)}</section>\n'
     if simili:
-        h += f'<section class="largo"><h2 class="serif">Altre mostre: {esc(CATEGORIE[m["_cat"]].lower())}</h2>{lista(simili)}</section>'
-    return h + piede()
+        h += (f'    <section class="giorno"><h2>Altre mostre: {esc(cat.lower())}</h2>{lista(simili)}'
+              + (f'<p class="piu"><a href="/categoria/{m["_cat"]}/">Tutte le mostre di {esc(cat.lower())} →</a></p>' if m["_cat"] in CATEGORIE_PAGINE else "")
+              + "</section>\n")
+    return h + dati_pagina_mostra(m) + piede()
 
 
 def pagina_luogo(s: str, l: dict, ms: list) -> str:
@@ -473,39 +547,30 @@ def pagina_luogo(s: str, l: dict, ms: list) -> str:
     if l.get("lat") is not None:
         loc["geo"] = {"@type": "GeoCoordinates", "latitude": l["lat"], "longitude": l["lng"]}
     h = testa(titolo, d, f"/luogo/{s}/", ld=[loc, ld_brodo([("Luoghi", "/luoghi/"), (l["nome"], f"/luogo/{s}/")])])
-    h += cima("/luoghi/")
-    sito = f'<a class="bott" href="{esc(l["sito"])}" rel="noopener" target="_blank">Sito del luogo ↗</a>' if l.get("sito") else ""
-    mappa = portami(l["nome"], l, l.get("indirizzo"))
+    h += cima()
     chiuse = [m for m in CONCLUSE if m["luogo"] == s][:12]
-    h += f"""<section class="largo scheda">
-  <nav class="briciole" aria-label="Percorso"><a href="/luoghi/">Luoghi</a> › {esc(l['nome'])}</nav>
-  <p class="occhiello">{esc(TIPI.get(l.get('tipo'), 'Luogo'))} · {esc(l.get('zona_nome', 'Milano'))}</p>
-  <h1 class="serif">{esc(l['nome'])}</h1>
-  {f'<p class="lead">{esc(l["indirizzo"])}, Milano</p>' if l.get('indirizzo') else ''}
-  <div class="azioni">{sito}{mappa}</div>
-</section>
-<section class="largo"><h2 class="serif">{'Mostra' if n == 1 else 'Mostre'} in corso e in arrivo</h2>
-  {lista(ms, vuota='In questo momento non risultano mostre.', con_luogo=False)}</section>
-"""
+    tutte = n + len([m for m in CONCLUSE if m["luogo"] == s])
+    azioni = (f'<a class="bott" href="{esc(l["sito"])}" rel="noopener" target="_blank">Sito del luogo ↗</a>' if l.get("sito") else "") + portami(l["nome"], l, l.get("indirizzo"))
+    h += intestazione(esc(TIPI.get(l.get("tipo"), "Luogo")), l["nome"], "a Milano",
+                      f"{n} {'mostra' if n == 1 else 'mostre'} in corso e in arrivo · {tutte} in tutto",
+                      esc(", ".join(x for x in (l.get("indirizzo"), l.get("zona_nome")) if x)),
+                      sotto=f'<div class="azioni">{azioni}</div>')
+    h += sezioni_html(ms, con_luogo=False) if ms else '    <p class="vuoto">In questo momento non risultano mostre qui.</p>\n'
     if chiuse:
-        h += '<section class="largo"><h2 class="serif">Concluse da poco</h2><ul class="archivio-lista">' + "".join(
-            f'<li><a href="/mostra/{esc(m["slug"])}/">{esc(m["titolo"])}</a> <span class="muto">{esc(periodo(m, True))}</span></li>' for m in chiuse) + "</ul></section>"
+        h += ('    <section class="giorno"><h2>Concluse da poco</h2><ul class="lista">' + "".join(
+            f'<li><div class="corpo"><div class="nome"><i>{ICONE[m["_cat"]]}</i><a class="vai" href="/mostra/{esc(m["slug"])}/">{esc(m["titolo"])}</a></div>'
+            f'<div class="periodo">{esc(periodo(m, True))}</div></div></li>' for m in chiuse) + "</ul></section>\n")
     return h + piede()
 
 
-def pagina_aggregata(path, h1, titolo, descr, intro, ms, attivo="", brodo=None) -> str:
+def pagina_aggregata(path, h1, em, titolo, descr, sommario, ms, occhiello, brodo=None, altre="") -> str:
     h = testa(titolo, descr, path, ld=[ld_lista(ms), ld_brodo(brodo or [(h1, path)])])
-    h += cima(attivo)
-    h += f"""<section class="eroe"><div class="largo">
-  <p class="occhiello">Milano · {esc(lungo(OGGI))}</p><h1 class="serif">{esc(h1)}</h1>
-  <p class="lead">{intro}</p></div></section>
-<section class="largo risultati" id="risultati" data-fisso="1">
-  <p class="conta" id="conta" aria-live="polite"></p>
-  {lista(ms)}
-  <p class="vuoto" id="vuoto" hidden>Nessuna mostra al momento. <a href="/">Vedi tutte le mostre</a></p>
-</section>
-<section class="largo"><p><a class="bott" href="/">← Tutte le mostre di Milano</a></p></section>
-"""
+    h += cima()
+    luoghi = len({m["luogo"] for m in ms})
+    h += intestazione(occhiello, h1, em, f"{len(ms)} {'mostra' if len(ms) == 1 else 'mostre'} · {luoghi} {'luogo' if luoghi == 1 else 'luoghi'}",
+                      sommario, sotto=altre)
+    h += sezioni_html(ms) if ms else '    <p class="vuoto">Nessuna mostra al momento. <a href="/">Vedi tutte le mostre</a>.</p>\n'
+    h += '    <p class="piu"><a href="/">Tutte le mostre di Milano, con i filtri →</a></p>\n'
     return h + piede()
 
 
@@ -518,15 +583,18 @@ def pagina_luoghi() -> str:
     h = testa("Luoghi delle mostre a Milano: musei, fondazioni e gallerie | Milano Mostre",
               "I luoghi di Milano con mostre in corso o in arrivo, divisi per zona: musei, fondazioni, gallerie private e spazi indipendenti.", "/luoghi/",
               ld=[ld_brodo([("Luoghi", "/luoghi/")])])
-    h += cima("/luoghi/")
-    h += '<section class="eroe"><div class="largo"><p class="occhiello">Milano</p><h1 class="serif">Luoghi delle mostre</h1><p class="lead">Dove vedere le mostre, per zona.</p></div></section>'
-    for z, (nome, voci) in sorted(per_zona.items(), key=lambda kv: (kv[0] == "altre-zone", kv[1][0])):
-        link = f'<a href="/zona/{esc(z)}/">{esc(nome)}</a>' if sum(len(v[2]) for v in voci) >= MIN_AGGREGATO else esc(nome)
-        h += f'<section class="largo"><h2 class="serif">{link}</h2><ul class="luoghi-lista">'
-        for s, l, ms in sorted(voci, key=lambda v: v[1]["nome"].lower()):
-            h += (f'<li><a href="/luogo/{esc(s)}/"><strong>{esc(l["nome"])}</strong></a> '
-                  f'<span class="muto">{esc(TIPI.get(l.get("tipo"), ""))} · {len(ms)} {"mostra" if len(ms) == 1 else "mostre"}</span></li>')
-        h += "</ul></section>"
+    h += cima()
+    nl = sum(len(v[1]) for v in per_zona.values())
+    h += intestazione("Luoghi", "Dove vedere", "le mostre", f"{nl} luoghi · {len(per_zona)} zone",
+                      "Musei, fondazioni, gallerie private e spazi indipendenti con almeno una mostra in corso o in arrivo, divisi per zona.")
+    for z, (nome, voci) in sorted(per_zona.items(), key=lambda kv: (kv[0] == "altre-zone", -sum(len(v[2]) for v in kv[1][1]))):
+        link = f'<a href="/zona/{esc(z)}/">{esc(nome)}</a>' if z in ZONE_PAGINE else esc(nome)
+        h += f'    <section class="giorno"><h2>{link}</h2><ul class="lista luoghi-lista">'
+        for s, l, ms in sorted(voci, key=lambda v: (-len(v[2]), v[1]["nome"].lower())):
+            h += (f'<li><div class="corpo"><div class="nome"><a class="vai" href="/luogo/{esc(s)}/">{esc(l["nome"])}</a></div>'
+                  f'<div class="dove">{esc(TIPI.get(l.get("tipo"), "Luogo"))}{" · " + esc(l["indirizzo"]) if l.get("indirizzo") else ""}</div></div>'
+                  f'<div class="prezzo nd">{len(ms)} {"mostra" if len(ms) == 1 else "mostre"}</div></li>')
+        h += "</ul></section>\n"
     return h + piede()
 
 
@@ -548,15 +616,16 @@ def pagina_guida() -> str:
     h = testa("La guida della settimana: le mostre di Milano | Milano Mostre",
               "Ogni domenica la guida alle mostre da vedere a Milano nella settimana: da non perdere, ultimi giorni, nuove aperture, ingresso libero.",
               "/guida/", ld=[ld_brodo([("La guida", "/guida/")])])
-    h += cima("/guida/")
-    h += '<section class="eroe"><div class="largo"><p class="occhiello">Ogni domenica</p><h1 class="serif">La guida della settimana</h1>'
-    h += f'<p class="lead">Dieci slide con le mostre da non perdere. La pubblichiamo ogni domenica su <a href="{esc(IG)}" rel="noopener">Instagram</a>; qui trovi tutte le mostre con i filtri.</p></div></section>'
+    h += cima()
+    h += intestazione("Ogni domenica", "La guida", "della settimana", "",
+                      f'Dieci slide con le mostre da non perdere. La pubblichiamo ogni domenica su <a href="{esc(IG)}" rel="noopener">Instagram</a>; '
+                      'qui sul sito trovi tutte le mostre, con i filtri.')
     if not gs:
-        h += '<section class="largo"><p class="vuoto">La prima guida esce domenica.</p></section>'
+        h += '    <p class="vuoto">La prima guida esce domenica.</p>\n'
     for g in gs[:6]:
         imgs = "".join(f'<a href="/media/{g["_slug"]}/{i}" target="_blank" rel="noopener"><img src="/media/{g["_slug"]}/{i}" alt="Slide {k} della guida del {esc(g["periodo"]["etichetta"])}" loading="lazy" width="540" height="675"></a>'
                        for k, i in enumerate(g["_imgs"], 1))
-        h += f'<section class="largo"><h2 class="serif">Settimana {esc(g["periodo"]["etichetta"])}</h2><div class="slides">{imgs}</div></section>'
+        h += f'    <section class="giorno"><h2>Settimana {esc(g["periodo"]["etichetta"])}</h2><div class="slides">{imgs}</div></section>\n'
     return h + piede()
 
 
@@ -564,20 +633,24 @@ def pagina_archivio() -> str:
     h = testa("Archivio delle mostre concluse a Milano | Milano Mostre",
               "Le mostre concluse a Milano che abbiamo raccolto, per data di chiusura.", "/archivio/", ld=[ld_brodo([("Archivio", "/archivio/")])])
     h += cima()
-    h += '<section class="eroe"><div class="largo"><p class="occhiello">Archivio</p><h1 class="serif">Mostre concluse</h1><p class="lead">Le mostre che abbiamo raccolto e che hanno chiuso.</p></div></section>'
+    h += intestazione("Archivio", "Mostre", "concluse", f"{len(CONCLUSE)} in archivio" if CONCLUSE else "",
+                      "Le mostre che abbiamo raccolto e che hanno chiuso, per mese di chiusura. Le pagine restano: un link condiviso non si rompe.")
     if not CONCLUSE:
-        h += '<section class="largo"><p class="vuoto">Ancora nessuna: l\'archivio si riempie man mano che le mostre chiudono.</p></section>'
-    mese = None
+        h += '    <p class="vuoto">Ancora nessuna: l\'archivio si riempie man mano che le mostre chiudono.</p>\n'
+    mesi: dict = {}
     for m in CONCLUSE:
         d = data(m["al"])
-        chiave = (d.year, d.month)
-        if chiave != mese:
-            h += (("</ul></section>" if mese else "") + f'<section class="largo"><h2 class="serif">{MESI[d.month - 1].capitalize()} {d.year}</h2><ul class="archivio-lista">')
-            mese = chiave
-        h += f'<li><a href="/mostra/{esc(m["slug"])}/">{esc(m["titolo"])}</a> <span class="muto">{esc(m["sede"])} · {esc(periodo(m, True))}</span></li>'
-    if mese:
-        h += "</ul></section>"
+        mesi.setdefault((d.year, d.month), []).append(m)
+    for (a, me), ms in mesi.items():
+        h += (f'    <section class="giorno"><h2>{MESI[me - 1].capitalize()} {a}</h2><ul class="lista">' + "".join(
+            f'<li><div class="corpo"><div class="nome"><i>{ICONE[m["_cat"]]}</i><a class="vai" href="/mostra/{esc(m["slug"])}/">{esc(m["titolo"])}</a></div>'
+            f'<div class="dove">{esc(m["sede"])}</div><div class="periodo">{esc(periodo(m, True))}</div></div></li>' for m in ms) + "</ul></section>\n")
     return h + piede()
+
+
+# La data dell'ultima modifica del *testo* dell'informativa (non del giro di generazione). Si cambia a mano
+# quando cambia quello che il sito tratta: cookie, localStorage, servizi esterni.
+PRIVACY_AGGIORNATA = dt.date(2026, 12, 13)
 
 
 def pagina_privacy() -> str:
@@ -586,39 +659,47 @@ def pagina_privacy() -> str:
     gc = (CFG.get("goatcounter") or "").strip()
     h = testa("Privacy e cookie | Milano Mostre", "Informativa sul trattamento dei dati e cookie di milanomostre.it.", "/privacy/")
     h += cima()
-    stat = (f"""<h2 class="serif">Statistiche</h2>
+    stat = (f"""<section><h2>Statistiche</h2>
   <p>Per sapere quante persone usano il sito e quali pagine leggono usiamo <strong>GoatCounter</strong>
   (<a href="https://www.goatcounter.com/help/privacy" rel="noopener">goatcounter.com</a>), un contatore <strong>senza cookie</strong>.
   Quando apri una pagina, il tuo browser manda a GoatCounter l'indirizzo della pagina, il sito da cui arrivi, il tipo di browser e la
   dimensione dello schermo. Non viene registrato l'indirizzo IP né niente che identifichi la persona, e i dati servono solo
-  a vedere totali. Contiamo solo le pagine viste: i clic sui pulsanti e quello che fai dentro la pagina non vengono registrati.
-  Lo script è servito da questo sito.</p>""" if gc else
-            "<h2 class=\"serif\">Statistiche</h2><p>Questo sito non usa statistiche né strumenti di tracciamento.</p>")
-    h += f"""<article class="largo scheda testo">
-  <p class="occhiello">Privacy e cookie</p><h1 class="serif">Come trattiamo i tuoi dati</h1>
-  <p><strong>In breve:</strong> non chiediamo nome, email o altri dati per usare il sito, non c'è pubblicità e non usiamo cookie di profilazione.
-  {'Contiamo le visite senza cookie e ' if gc else ''}le tue scelte (le mostre salvate) restano nel tuo dispositivo.</p>
-  <h2 class="serif">Chi è il titolare</h2>
+  a vedere totali. Contiamo solo le pagine viste: i tocchi sui pulsanti, i filtri e quello che scrivi nella ricerca non vengono registrati.
+  Lo script è servito da questo sito.</p></section>""" if gc else
+            "<section><h2>Statistiche</h2><p>Questo sito non usa statistiche né strumenti di tracciamento.</p></section>")
+    h += intestazione("Privacy e cookie", "Come trattiamo", "i tuoi dati")
+    h += f"""    <article class="testo-lungo">
+  <section><p><strong>In breve:</strong> non chiediamo nome, email o altri dati per usare il sito, non c'è pubblicità e non usiamo cookie di profilazione.
+  {'Contiamo le visite senza cookie e ' if gc else ''}le tue scelte (profilo, mostre salvate, aspetto) restano nel tuo dispositivo.</p></section>
+  <section><h2>Chi è il titolare</h2>
   <p>Il titolare del trattamento è {f'<strong>{esc(titolare)}</strong>, che gestisce Milano Mostre' if titolare else 'chi gestisce Milano Mostre'}.
   Per qualsiasi richiesta sui tuoi dati scrivi a {f'<a href="mailto:{esc(email)}">{esc(email)}</a>' if email else 'il profilo Instagram'}.
-  Non abbiamo un responsabile della protezione dei dati (DPO): per un sito come questo non è obbligatorio.</p>
+  Non abbiamo un responsabile della protezione dei dati (DPO): per un sito come questo non è obbligatorio.</p></section>
   {stat}
-  <h2 class="serif">Cosa resta nel tuo dispositivo</h2>
-  <p>Quando salvi una mostra con la stella, l'elenco resta nel tuo browser (<code>localStorage</code>, chiave <code>ms_salvate</code>), e per non rifarti vedere il giro di benvenuto
-  ricordiamo che l'hai visto (chiave <code>ms_tour</code>): niente di questo viene inviato a noi né a nessun altro. Puoi toglierlo quando vuoi con il bottone qui sotto o dalle impostazioni del browser. Se installi il sito come app,
-  il browser conserva una copia dei file per farlo funzionare più in fretta.</p>
-  <p><button type="button" class="bott" id="b-cancella">Cancella i dati salvati sul mio dispositivo</button> <span id="esito-cancella" class="muto"></span></p>
-  <h2 class="serif">Mappa e font</h2>
+  <section><h2>Cosa resta nel tuo dispositivo</h2>
+  <p>Niente di questo viene inviato a noi né a nessun altro: sta solo nel tuo browser.</p>
+  <ul class="elenco-privacy">
+    <li><code>ms_profilo</code> (cookie tecnico, un anno): i filtri che hai scelto con «Profilo», o che hai detto «No grazie». Si scrive solo quando tocchi uno dei due.</li>
+    <li><code>ms_salvate</code> (localStorage): le mostre che hai salvato con la stella. Quelle finite si tolgono da sole.</li>
+    <li><code>ms_tour</code> (localStorage): che hai già visto il giro di benvenuto, per non rifartelo vedere.</li>
+    <li><code>ms_visita</code> (localStorage) e <code>ms_ultima</code> (solo per la sessione): il giorno della tua ultima visita, solo se accendi «Novità».</li>
+    <li><code>ms_aspetto</code> (localStorage): «Testo più grande» e «Alto contrasto», se li scegli.</li>
+    <li><code>ms_scorri_visto</code> (solo per la sessione): che la fila delle categorie ti ha già mostrato che scorre.</li>
+  </ul>
+  <p>Se installi il sito come app, il browser conserva una copia dei file per farlo funzionare più in fretta.</p>
+  <p><button type="button" class="bott" id="b-cancella">Cancella i dati salvati sul mio dispositivo</button> <span id="esito-cancella" class="minuto"></span></p></section>
+  <section><h2>Mappa, posizione e caratteri</h2>
   <p>La mappa, i caratteri e tutti i file del sito sono serviti da questo stesso sito: nessun servizio esterno riceve il tuo indirizzo IP per
   disegnarli. La posizione del dispositivo viene chiesta solo se tocchi «Vicino a me»: resta nella pagina e serve a calcolare le distanze, non viene inviata a nessuno.
-  «Portami lì» apre l'app di mappe del tuo telefono (Google Maps o Apple Mappe) solo quando lo tocchi. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
-  dati Protomaps. Il sito è ospitato su GitHub Pages, che può registrare gli indirizzi IP dei visitatori per sicurezza.</p>
-  <h2 class="serif">I link in uscita</h2>
-  <p>Il bottone «Vai alla fonte» porta al sito del museo o della galleria, che ha le sue regole di privacy. Anche Instagram, se segui il link al profilo.</p>
-  <h2 class="serif">I tuoi diritti</h2>
+  «Portami lì» apre l'app di mappe del tuo telefono (Google Maps o Apple Mappe) solo quando lo tocchi. «Crea l'immagine» disegna l'immagine nel tuo telefono:
+  non passa da noi. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
+  dati Protomaps. Il sito è ospitato su GitHub Pages, che può registrare gli indirizzi IP dei visitatori per sicurezza.</p></section>
+  <section><h2>I link in uscita</h2>
+  <p>Il bottone «Vai alla fonte» porta al sito del museo o della galleria, che ha le sue regole di privacy. Anche Instagram, se segui il link al profilo.</p></section>
+  <section><h2>I tuoi diritti</h2>
   <p>Puoi chiedere accesso, correzione o cancellazione dei dati che ti riguardano e presentare reclamo al Garante per la protezione dei dati personali
-  (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>). Questa pagina è aggiornata al {esc(lungo(OGGI))}.</p>
-</article>
+  (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>). Questa pagina è aggiornata al {esc(lungo(PRIVACY_AGGIORNATA))}.</p></section>
+    </article>
 """
     return h + piede()
 
@@ -626,7 +707,9 @@ def pagina_privacy() -> str:
 def pagina_404() -> str:
     h = testa("Pagina non trovata | Milano Mostre", "La pagina che cerchi non c'è più o non è mai esistita.", "/404.html", noindex=True)
     h += cima()
-    h += '<section class="eroe"><div class="largo"><p class="occhiello">Errore 404</p><h1 class="serif">Questa pagina non c\'è</h1><p class="lead">Forse la mostra è finita e il link è vecchio. Qui trovi tutte quelle aperte.</p><p><a class="bott primario" href="/">Vai alle mostre</a></p></div></section>'
+    h += intestazione("Errore 404", "Questa pagina", "non c'è", "",
+                      "Forse la mostra è finita e il link è vecchio. Qui trovi tutte quelle aperte.",
+                      sotto='<div class="azioni"><a class="bott pieno" href="/">Vai alle mostre</a></div>')
     return h + piede()
 
 
@@ -737,6 +820,7 @@ def file_di_servizio():
 
 
 def dati_json():
+    """/dati/corrente.json (le mostre per app.js), /dati/mappa.json (le coordinate dei luoghi), /dati/aggiornato.json."""
     d = SITO / "dati"
     d.mkdir(exist_ok=True)
     mappa = {}
@@ -745,6 +829,28 @@ def dati_json():
             mappa[s] = {"n": l["nome"], "la": round(l["lat"], 5), "ln": round(l["lng"], 5)}
     (d / "mappa.json").write_text(json.dumps(mappa, ensure_ascii=False, separators=(",", ":")))
     (d / "aggiornato.json").write_text(json.dumps({"il": ADESSO, "aperte": len(IN_CORSO), "in_arrivo": len(IN_ARRIVO)}))
+    mostre = []
+    for m in ATTIVE:
+        l = m["_l"]
+        x = {"s": m["slug"], "t": m["titolo"], "sede": m["sede"], "l": m["luogo"], "z": l.get("zona", "altre-zone"),
+             "zn": l.get("zona_nome", "Altre zone"), "tipo": l.get("tipo", "galleria"), "c": m["_cat"],
+             "dal": m.get("dal"), "al": m.get("al"), "ing": m["_ing"], "v": m.get("visto_la_prima_volta"),
+             "ind": m.get("indirizzo") or l.get("indirizzo"), "d": (m.get("descrizione") or "")[:160]}
+        if m["_ing"] == "pagamento":
+            x["pz"] = prezzo_breve(m)
+        if m["_kw"]:
+            x["kw"] = m["_kw"]
+        mostre.append({k: v for k, v in x.items() if v not in (None, "")})
+    zone = sorted(zone_attive().items(), key=lambda kv: (kv[0] == "altre-zone", -len(kv[1]["m"])))
+    corrente = {
+        "aggiornato": ADESSO, "brand": {"nome": "Milano Mostre"}, "instagram": IG,
+        "categorie": [{"chiave": k, "etichetta": v, "breve": TESSERE.get(k, v), "icona": ICONE[k]} for k, v in CATEGORIE.items()],
+        "categorie_pagine": [{"chiave": k, "etichetta": CATEGORIE[k]} for k in CATEGORIE_PAGINE],
+        "zone": [{"chiave": k, "nome": v["nome"], "n": len(v["m"])} for k, v in zone],
+        "porte": [{"url": u, "nome": t} for u, t in PORTE],
+        "mostre": mostre,
+    }
+    (d / "corrente.json").write_text(json.dumps(corrente, ensure_ascii=False, separators=(",", ":")))
 
 
 # ───────────────────────── main ─────────────────────────
@@ -763,32 +869,34 @@ def main():
         if ms or any(m["luogo"] == s for m in CONCLUSE):
             scrivi(f"/luogo/{s}/", pagina_luogo(s, l, ms), "0.6")
     scrivi("/luoghi/", pagina_luoghi(), "0.7")
-    for k, nome in CATEGORIE.items():
+    for k in CATEGORIE_PAGINE:
+        nome = CATEGORIE[k]
         ms = [m for m in ATTIVE if m["_cat"] == k]
-        if len(ms) >= MIN_AGGREGATO and k != "altro":
-            scrivi(f"/categoria/{k}/", pagina_aggregata(
-                f"/categoria/{k}/", f"{nome} a Milano", f"{nome} a Milano: mostre in corso e in arrivo | Milano Mostre",
-                f"{len(ms)} mostre di {nome.lower()} a Milano, in corso e in arrivo.",
-                f"{len(ms)} mostre, ordinate per chiusura.", ms, brodo=[("Mostre", "/"), (nome, f"/categoria/{k}/")]), "0.6")
+        scrivi(f"/categoria/{k}/", pagina_aggregata(
+            f"/categoria/{k}/", nome, "a Milano", f"{nome} a Milano: mostre in corso e in arrivo | Milano Mostre",
+            f"{len(ms)} mostre di {nome.lower()} a Milano, in corso e in arrivo.",
+            f"{esc(nome)} a Milano: tutte le mostre in corso e in arrivo che abbiamo raccolto, dai musei alle gallerie private, con date, luogo e ingresso.",
+            ms, f"{ICONE[k]} Categoria", brodo=[("Mostre", "/"), (nome, f"/categoria/{k}/")]), "0.6")
     for z, v in zone_attive().items():
-        if len(v["m"]) >= MIN_AGGREGATO and z != "altre-zone":
+        if z in ZONE_PAGINE:
             scrivi(f"/zona/{z}/", pagina_aggregata(
-                f"/zona/{z}/", f"Mostre a Milano: {v['nome']}", f"Mostre in zona {v['nome']}, Milano | Milano Mostre",
+                f"/zona/{z}/", v["nome"], "le mostre", f"Mostre in zona {v['nome']}, Milano | Milano Mostre",
                 f"{len(v['m'])} mostre in zona {v['nome']} a Milano: musei, gallerie e spazi.",
-                f"{len(v['m'])} mostre in zona {esc(v['nome'])}.", v["m"], brodo=[("Mostre", "/"), (v["nome"], f"/zona/{z}/")]), "0.6")
+                f"Le mostre in zona {esc(v['nome'])}, in corso e in arrivo: musei, fondazioni, gallerie e spazi.",
+                v["m"], "Zona", brodo=[("Mostre", "/"), (v["nome"], f"/zona/{z}/")]), "0.6")
     scrivi("/gratis/", pagina_aggregata(
-        "/gratis/", "Mostre gratis a Milano", "Mostre gratis a Milano: ingresso libero | Milano Mostre",
+        "/gratis/", "Mostre gratis", "a Milano", "Mostre gratis a Milano: ingresso libero | Milano Mostre",
         f"{len(GRATIS_SICURE)} mostre a ingresso libero a Milano, più le gallerie private, di norma gratuite.",
         f"<strong>{len(GRATIS_SICURE)}</strong> a ingresso libero confermato dalla fonte; le gallerie private sono di norma gratuite "
-        f"(«Di norma gratis»: controlla la fonte).", GRATIS, "/gratis/"), "0.8")
+        f"(«di norma gratis»: controlla la fonte).", GRATIS, "Ingresso libero"), "0.8")
     scrivi("/in-chiusura/", pagina_aggregata(
-        "/in-chiusura/", "Mostre in chiusura a Milano", "Mostre in chiusura a Milano: ultimi giorni | Milano Mostre",
+        "/in-chiusura/", "Ultimi giorni", "a Milano", "Mostre in chiusura a Milano: ultimi giorni | Milano Mostre",
         f"{len(IN_CHIUSURA)} mostre a Milano che chiudono entro 7 giorni: l'ultima occasione.",
-        f"{len(IN_CHIUSURA)} mostre che chiudono entro una settimana, in ordine di chiusura.", IN_CHIUSURA, "/in-chiusura/"), "0.8")
+        "Le mostre che chiudono entro una settimana, in ordine di chiusura: l'ultima occasione per vederle.", IN_CHIUSURA, "In chiusura"), "0.8")
     scrivi("/in-arrivo/", pagina_aggregata(
-        "/in-arrivo/", "Mostre in arrivo a Milano", "Prossime mostre a Milano: le aperture in arrivo | Milano Mostre",
+        "/in-arrivo/", "In arrivo", "a Milano", "Prossime mostre a Milano: le aperture in arrivo | Milano Mostre",
         f"{len(IN_ARRIVO)} mostre che aprono a Milano nelle prossime settimane.",
-        f"{len(IN_ARRIVO)} mostre che aprono prossimamente, in ordine di apertura.", IN_ARRIVO, "/in-arrivo/"), "0.7")
+        "Le mostre che aprono prossimamente, in ordine di apertura.", IN_ARRIVO, "Prossime aperture"), "0.7")
     scrivi("/guida/", pagina_guida(), "0.6")
     scrivi("/archivio/", pagina_archivio(), "0.3")
     scrivi("/privacy/", pagina_privacy(), "0.2")

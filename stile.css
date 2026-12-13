@@ -1,200 +1,1873 @@
-/* Milano Mostre — fondo crema, blu cobalto, serif di display + sans. Sempre chiaro, anche se il telefono è in scuro. */
-@font-face{font-family:"Noto Sans";font-weight:400;font-display:swap;src:url(/font/noto-sans-400.woff2) format("woff2")}
-@font-face{font-family:"Noto Sans";font-weight:700;font-display:swap;src:url(/font/noto-sans-700.woff2) format("woff2")}
-@font-face{font-family:"Noto Serif Display";font-weight:400;font-display:swap;src:url(/font/noto-serif-display-400.woff2) format("woff2")}
+/* Milano Mostre — la stessa struttura di eventibergamo.it (pagina unica, barra fissa, schede, filtri),
+   con lo stile di Milano Mostre: fondo crema, blu cobalto, Noto Serif Display per i titoli e Noto Sans
+   per il resto. Sempre chiaro, anche se il telefono è in scuro (scelta di Ale, 13/12/2026).
 
-:root{
-  color-scheme:light;
-  --fondo:#F3EFE7; --carta:#FBF9F4; --inchiostro:#161514; --muto:#5E5950; --linea:#BDB7AC;
-  --blu:#2B3FD6; --blu-chiaro:#DDE3FB; --blu-testo:#2B3FD6; --scuro-su-blu:#fff;
-  --avviso:#161514; --avviso-testo:#F3EFE7;
-  --serif:"Noto Serif Display","Noto Serif",Georgia,serif;
-  --sans:"Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --raggio:14px;
+   Base: lo stile.css di eventibergamo copiato qui (13/12/2026) e rimappato: Anton → serif di display,
+   Barlow Condensed e Archivo → Noto Sans. Le regole proprie di Milano Mostre stanno nel blocco
+   «Milano Mostre» in fondo. I caratteri sono tutti serviti da qui, niente Google Fonts. */
+@font-face{font-family:"Noto Sans";font-weight:400;font-display:swap;src:url(/font/noto-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans";font-weight:500 800;font-display:swap;src:url(/font/noto-sans-700.woff2) format("woff2")}
+@font-face{font-family:"MM Display";font-weight:400;font-display:swap;src:url(/font/noto-serif-display-400.woff2) format("woff2")}
+@font-face{font-family:"MM Display";font-weight:400;font-style:italic;font-display:swap;src:url(/font/noto-serif-display-400i.woff2) format("woff2")}
+@font-face{font-family:"MM Display";font-weight:500 800;font-display:swap;src:url(/font/noto-serif-display-700.woff2) format("woff2")}
+
+/* Palette e caratteri arrivano da render/build.py: se cambi lì, cambia anche qui,
+   altrimenti il sito e le slide smettono di sembrare la stessa cosa. */
+
+/* Il tema lo sceglie il dispositivo (3/12/2026): scuro = palette del weekend,
+   chiaro = palette della settimana. Vale per tutte le pagine, cinema compreso. */
+:root {
+  color-scheme: light;
+  --acc: #D8FA3C; --hot: #FF2E93; --mut: #8C877D;
+  --line: #2B2723; --bg: #141110; --fg: #EFE9DE; --on-acc: #141110;
+  --grana: #fff; --grana-op: .055;
 }
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--fondo);color:var(--inchiostro);font:400 17px/1.55 var(--sans);overflow-wrap:anywhere}
-.serif{font-family:var(--serif);font-weight:400}
-h1,h2,h3{margin:0;line-height:1.1;font-family:var(--serif);font-weight:400}
-a{color:inherit}
-img{max-width:100%;height:auto}
-.largo{max-width:1120px;margin:0 auto;padding:0 20px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.salta{position:absolute;left:-999px;top:8px;background:var(--inchiostro);color:var(--fondo);padding:8px 14px;border-radius:8px;z-index:100}
-.salta:focus{left:8px}
-:focus-visible{outline:3px solid var(--blu);outline-offset:2px;border-radius:6px}
-.muto{color:var(--muto)}
-[hidden]{display:none!important}
+@media all {
+  :root {
+    color-scheme: light;
+    --acc: #C8202B; --hot: #E8730F; --mut: #7A7268;
+    --line: #D6CBB6; --bg: #EFE6D6; --fg: #141110; --on-acc: #EFE6D6;
+    --grana: #000; --grana-op: .07;
+  }
+  .pillola { background: var(--acc); color: var(--on-acc); }
+  .chip i, .nome i { background: none; }
+  .prezzo.pay { color: var(--on-acc); }
+  .contatti a:hover { color: var(--on-acc); }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  transition: background .35s ease, color .35s ease;
+}
+
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  opacity: var(--grana-op);
+  background-image: radial-gradient(var(--grana) 1px, transparent 1px);
+  background-size: 4px 4px;
+}
+
+.guscio { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 40px 22px 80px; }
+
+/* ---------------------------------------------------------------- testata */
+.marchio { display: flex; align-items: center; gap: 12px; }
+.punto {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: linear-gradient(90deg, var(--hot) 50%, var(--acc) 50%);
+}
+.marchio b {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 20px; letter-spacing: .3em; text-transform: uppercase;
+}
+
+/* Selettore fra la guida in corso e la prossima. Compare solo quando esistono
+   entrambe: un solo bottone che non porta da nessuna parte è peggio di nessuno. */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.tab {
+  font: inherit; cursor: pointer; background: none; color: var(--mut);
+  border: 2px solid var(--line); padding: 8px 14px 6px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 15px; letter-spacing: .14em; text-transform: uppercase;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.tab:hover { color: var(--fg); border-color: var(--mut); }
+.tab.sel { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.tab:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+
+.anticipo {
+  margin-top: 18px; border-left: 5px solid var(--hot); padding: 5px 0 5px 18px;
+  font-size: 17px; font-weight: 600; line-height: 1.4;
+}
+
+.quando {
+  flex: none; align-self: center; color: var(--mut);
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 16px; letter-spacing: .1em; text-transform: uppercase; text-align: right;
+}
+
+.occhiello {
+  display: flex; align-items: center; gap: 16px; margin: 26px 0 6px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 17px; letter-spacing: .26em; text-transform: uppercase; color: var(--acc);
+}
+.occhiello::after { content: ""; flex: 1; height: 2px; background: var(--acc); }
+
+h1 {
+  font-family: 'MM Display', Georgia, serif; font-weight: 400;
+  font-size: clamp(52px, 15vw, 104px); line-height: .92; text-transform: uppercase;
+  letter-spacing: -.01em;
+}
+h1 em { font-style: normal; color: var(--acc); display: block; }
+
+.pillola {
+  display: inline-block; margin-top: 18px; padding: 7px 16px 4px;
+  background: var(--hot); color: var(--on-acc);
+  font-family: 'MM Display', Georgia, serif; font-size: 22px; letter-spacing: .04em;
+}
+
+.sommario { margin-top: 22px; font-size: 19px; line-height: 1.45; color: var(--mut); font-weight: 500; }
+.gancio { margin-top: 14px; font-size: 19px; line-height: 1.45; font-weight: 600; }
+
+/* ---------------------------------------------------------------- chip categorie */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 2px solid var(--line); padding: 6px 12px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 15px; letter-spacing: .14em; text-transform: uppercase;
+  /* Sono bottoni di filtro, ma restano identici a com'erano da fermi:
+     l'aspetto è quello di prima, cambia solo cosa succede al click. */
+  background: none; color: inherit; cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.chip i { font-style: normal; color: var(--hot); font-size: 17px; }
+/* Icone di categoria e di genere: emoji native del telefono (CLAUDE.md, regola 5).
+   Larghezza e interlinea fisse: un'emoji larga non sposta il testo che segue, e un
+   chip con 🎧 resta alto come uno con 🎉, così le righe dei filtri non sfasano. */
+.chip i, .nome i {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  display: inline-block; width: 1.35em; height: 1.35em; line-height: 1.35em; text-align: center;
+  letter-spacing: 0; font-size: 16px; vertical-align: -3px;
+  /* Sui fondi scuri un disco chiaro, come sulle slide: la 🎧 è grigio scuro e sparirebbe. */
+  border-radius: 50%; background: #EFE9DE;
+}
+.nome i { margin-right: 7px; }
+.chip:hover { border-color: var(--mut); }
+.chip.sel { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.chip.sel i { color: var(--on-acc); }
+.chip:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+
+/* Il filtro nasconde: `hidden` deve battere il display: flex delle righe. */
+[hidden] { display: none !important; }
+
+.vuoto {
+  margin-top: 40px; border-left: 5px solid var(--hot); padding: 5px 0 5px 18px;
+  font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--mut);
+}
+
+/* ---------------------------------------------------------------- giorni */
+.giorno { margin-top: 54px; scroll-margin-top: 20px; }
+.giorno h2 {
+  font-family: 'MM Display', Georgia, serif; font-weight: 400; text-transform: uppercase;
+  font-size: clamp(30px, 7vw, 44px); line-height: 1; letter-spacing: -.005em;
+}
+.giorno.oggi h2 { color: var(--acc); }
+.piu { margin-top: 18px; font-size: 16px; font-weight: 700; }
+.piu a { color: var(--acc); text-decoration: none; }
+.piu a:hover { text-decoration: underline; }
+.oggi-bollo {
+  display: inline-block; margin-left: 12px; vertical-align: middle;
+  background: var(--acc); color: var(--on-acc); padding: 4px 9px 2px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 14px; letter-spacing: .18em; text-transform: uppercase;
+}
+
+ul.lista { list-style: none; margin-top: 20px; }
+ul.lista li {
+  display: flex; gap: 16px; align-items: flex-start;
+  padding: 18px 0; border-bottom: 2px solid var(--line);
+}
+/* Il filo sopra la lista sta sulla prima riga VISIBILE: con un filtro acceso
+   la prima riga del DOM può essere nascosta, e il bordo sparirebbe. La classe
+   la mette applicaFiltri(). */
+ul.lista li.primo { border-top: 3px solid var(--hot); }
+
+.ora {
+  font-family: 'MM Display', Georgia, serif; font-size: 27px; color: var(--acc);
+  width: 82px; flex: none; line-height: 1.15;
+}
+.corpo { flex: 1; min-width: 0; }
+.nome { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.nome i { font-style: normal; color: var(--hot); margin-right: 9px; }
+.dove {
+  margin-top: 6px; font-size: 15px; color: var(--mut); font-weight: 500;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.zona {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 13px; letter-spacing: .16em; text-transform: uppercase;
+  background: var(--acc); color: var(--on-acc); padding: 3px 8px 1px;
+}
+.prezzo {
+  flex: none; min-width: 86px; text-align: center; align-self: center;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 20px;
+  border: 2px solid var(--acc); color: var(--acc); padding: 7px 10px 4px; line-height: 1;
+}
+.prezzo.pay { background: var(--hot); border-color: var(--hot); color: #141110; }
+.prezzo.nd { border-color: var(--mut); color: var(--mut); opacity: .75; }
+
+.nota {
+  margin-top: 20px; border-left: 5px solid var(--hot); padding: 5px 0 5px 18px;
+  font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--mut);
+}
+
+/* ------------------------------------------- switch "solo la guida / tutti" */
+/* In cima alla guida. Le righe del secondo livello stanno nella stessa lista,
+   in ordine di orario, ma smorzate: si vede quali sono state scelte senza
+   doverle separare in due elenchi. */
+.switch { display: inline-flex; margin-top: 26px; border: 2px solid var(--line); }
+.sw {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 15px; letter-spacing: .1em; text-transform: uppercase;
+  background: none; color: var(--mut); border: 0; cursor: pointer;
+  padding: 11px 15px 9px;
+}
+.sw em { font-style: normal; opacity: .65; }
+.sw.sel { background: var(--acc); color: var(--on-acc); }
+.sw.sel em { opacity: .8; }
+.sw:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+
+ul.lista li.extra .ora { color: var(--mut); font-size: 24px; }
+ul.lista li.extra .nome { font-size: 18px; font-weight: 600; }
+ul.lista li.extra .nome i { color: var(--mut); }
+ul.lista li.extra .zona {
+  background: none; color: var(--mut);
+  border: 2px solid var(--line); padding: 1px 7px 0;
+}
+
+/* ---------------------------------------------------------------- keyword */
+/* Due-quattro parole sotto il luogo che dicono com'è la serata. Piccole e
+   smorzate: informano, non competono col nome. Sulla home sono bottoni (filtrano),
+   sulle pagine statiche testo — stesso aspetto. */
+.kw { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.kw span, .kw button {
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1;
+  color: var(--mut); background: none;
+  border: 1px solid var(--line); padding: 4px 8px 3px;
+}
+.kw button { cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.kw button:hover { color: var(--fg); border-color: var(--mut); }
+.kw button.sel { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.kw button:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+ul.lista li.extra .kw { opacity: .85; }
+
+.filtro-kw {
+  margin-top: 16px; border-left: 5px solid var(--acc); padding: 5px 0 5px 18px;
+  font-size: 17px; font-weight: 600; line-height: 1.4;
+}
+.filtro-kw b { color: var(--acc); }
+
+/* ---------------------------------------------------------------- i due filtri */
+/* Categoria e parola chiave sono due filtri diversi e si sommano: ognuno sta in
+   un blocco suo, col nome e una riga che dice a cosa si riferisce. */
+.filtri { margin-top: 26px; display: grid; gap: 22px; }
+.filtro { border-top: 2px solid var(--line); padding-top: 14px; }
+.filtro .chips { margin-top: 12px; }
+.filtro-tit { font-size: 16px; line-height: 1.4; color: var(--mut); }
+.filtro-tit b {
+  display: block; color: var(--fg);
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 17px; letter-spacing: .14em; text-transform: uppercase;
+}
+.kw-filtro { display: flex; margin-top: 12px; }
+.kw-filtro button { font-size: 14px; padding: 6px 10px 5px; }
+.altre-kw { margin-top: 10px; font-size: 15px; }
+.filtri-nota { font-size: 15px; line-height: 1.45; color: var(--mut); }
+
+/* ---------------------------------------------------------------- profilo */
+/* Il bottone in alto a destra, l'invito sotto le tab e il pannello. Nessun
+   colore nuovo: il pannello eredita i token del tema della guida aperta. */
+.bott {
+  font: inherit; cursor: pointer; background: none; color: var(--fg);
+  border: 2px solid var(--line); padding: 8px 14px 6px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 15px; letter-spacing: .14em; text-transform: uppercase;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.bott:hover { border-color: var(--mut); }
+.bott.pieno { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.bott:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.marchio .apri-profilo { margin-left: auto; font-size: 13px; padding: 6px 11px 4px; }
+
+.invito {
+  margin-top: 22px; border-left: 5px solid var(--acc); padding: 6px 0 6px 18px;
+}
+.invito p { font-size: 17px; line-height: 1.4; font-weight: 500; }
+.invito b { font-weight: 700; color: var(--acc); }
+.azioni { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+.nota-profilo {
+  margin-top: 16px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--mut);
+}
+
+dialog.profilo {
+  margin: auto; width: min(640px, calc(100% - 32px)); max-height: calc(100% - 32px);
+  overflow-y: auto; background: var(--bg); color: var(--fg);
+  border: 2px solid var(--line); padding: 24px 22px 22px;
+  font-family: 'Noto Sans', system-ui, -apple-system, sans-serif;
+}
+dialog.profilo::backdrop { background: rgba(0, 0, 0, .65); }
+dialog.profilo .occhiello { margin-top: 0; }
+dialog.profilo h2 {
+  margin-top: 22px; font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 22px; letter-spacing: .03em; text-transform: uppercase;
+}
+dialog.profilo .aiuto { margin-top: 6px; font-size: 15px; line-height: 1.4; color: var(--mut); }
+dialog.profilo .chips { margin-top: 10px; }
+dialog.profilo h3 { margin-top: 20px; font: 800 13px/1.2 'Noto Sans', sans-serif;
+  text-transform: uppercase; letter-spacing: .14em; color: var(--mut); }
+dialog.profilo h3 + .aiuto { margin-top: 2px; font-size: 13px; }
+dialog.profilo .switch { margin-top: 12px; }
+dialog.profilo .azioni { margin-top: 26px; }
+dialog.profilo .privacy { margin-top: 18px; font-size: 13px; line-height: 1.5; color: var(--mut); }
+.link {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.link:hover { color: var(--hot); }
+
+/* ---------------------------------------------------------- testo lungo */
+/* Le pagine di solo testo, come /privacy/: paragrafi leggibili, titoletti
+   condensati come il resto del sito. */
+.testo-lungo section { margin-top: 40px; max-width: 40em; }
+.testo-lungo h2 {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: clamp(23px, 5vw, 30px); text-transform: uppercase; letter-spacing: .03em; line-height: 1.05;
+}
+.testo-lungo section p, .elenco-privacy li { margin-top: 12px; font-size: 17px; line-height: 1.55; }
+.testo-lungo section a { color: inherit; text-underline-offset: 3px; }
+.elenco-privacy { padding-left: 20px; }
+.piede .minuto a { color: inherit; }
+
+/* ---------------------------------------------------------------- tour */
+/* Tre strati sopra la pagina: il velo trasparente che prende i click, la luce
+   (una cornice con un'ombra enorme che scurisce tutto il resto) e il riquadro.
+   Colori solo dai token del tema, come il resto. */
+.tour-velo { position: fixed; inset: 0; z-index: 50; }
+.tour-luce {
+  position: fixed; z-index: 51; pointer-events: none;
+  border: 3px solid var(--acc);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .68);
+  transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+}
+.tour-box {
+  position: fixed; z-index: 52;
+  background: var(--bg); color: var(--fg);
+  border: 2px solid var(--line); border-top: 5px solid var(--hot);
+  padding: 18px 20px 16px;
+}
+.tour-box .tour-conta {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 14px; letter-spacing: .22em; color: var(--mut);
+}
+.tour-box h2 {
+  margin-top: 6px; font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 24px; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase;
+}
+.tour-box p { margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.tour-box .azioni { margin-top: 16px; align-items: center; }
+.tour-box .spinta { flex: 1; }
+.tour-box .link { font-size: 14px; color: var(--mut); }
+@media (prefers-reduced-motion: reduce) { .tour-luce { transition: none; } }
+
+/* ------------------------------------------------- secondo livello (giorni) */
+/* Sotto la guida, sulle sole pagine giorno, c'è tutto il resto di quella
+   giornata. Si vede che è un altro livello — titolo più piccolo, ora e zona
+   smorzate — perché la selezione è il prodotto: un elenco piatto di quaranta
+   righe se la mangerebbe. Nessun colore nuovo, solo i token che c'erano già. */
+.secondo { margin-top: 64px; border-top: 3px solid var(--line); padding-top: 28px; }
+.secondo h2 {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .03em;
+  font-size: clamp(23px, 5.4vw, 32px); line-height: 1.05;
+}
+.secondo .intro {
+  margin-top: 10px; max-width: 56ch;
+  font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--mut);
+}
+.secondo ul.lista li.primo { border-top: none; }
+.secondo .ora { color: var(--mut); font-size: 24px; }
+.secondo .nome { font-size: 18px; font-weight: 600; }
+.secondo .nome i { color: var(--mut); }
+.secondo .zona {
+  background: none; color: var(--mut);
+  border: 2px solid var(--line); padding: 1px 7px 0;
+}
+
+/* ---------------------------------------------------------------- piede */
+.piede { margin-top: 70px; border-top: 3px solid var(--line); padding-top: 26px; }
+.contatti { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.contatti a {
+  display: inline-flex; align-items: center; gap: 9px; text-decoration: none;
+  background: var(--acc); color: var(--on-acc); padding: 10px 16px 8px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 17px; letter-spacing: .14em; text-transform: uppercase;
+}
+.contatti a:hover { background: var(--hot); }
+.minuto { margin-top: 24px; font-size: 13px; color: var(--mut); line-height: 1.6; }
+.minuto a { color: var(--mut); }
+
+/* ---------------------------------------------------------------- riposo */
+.riposo { min-height: 78vh; display: flex; flex-direction: column; justify-content: center; }
+.riposo .lead { margin-top: 22px; font-size: 20px; line-height: 1.45; color: var(--mut); max-width: 30em; }
+.riposo .cta { margin-top: 16px; font-size: 20px; line-height: 1.45; font-weight: 600; max-width: 30em; }
+
+/* Sotto i 560px il badge prezzo centrato verticalmente galleggia a metà dei nomi
+   lunghi: lo si aggancia in alto, alla stessa riga dell'ora, così l'occhio legge
+   ora → prezzo su una linea e il nome sotto, a tutta larghezza. */
+@media (max-width: 560px) {
+  .guscio { padding: 32px 18px 60px; }
+  ul.lista li { gap: 10px; flex-wrap: wrap; padding: 16px 0; }
+  .ora { width: 62px; font-size: 22px; order: 1; }
+  .prezzo { order: 2; align-self: flex-start; min-width: 0; font-size: 16px; padding: 5px 9px 3px; }
+  .corpo { order: 3; flex: 1 0 100%; }
+  .nome { font-size: 18px; }
+  .quando { order: 2; align-self: flex-start; font-size: 14px; text-align: left; }
+  h1 { font-size: clamp(46px, 14vw, 72px); }
+  .tab { font-size: 13px; padding: 7px 11px 5px; }
+}
+
+/* ---------------------------------------------------------------- link nel corpo
+   Le pagine statiche (giorno, archivio, zona, categoria) hanno link dentro liste e
+   paragrafi, dove app.js non ne metteva. Senza queste righe prendono l'azzurro di
+   default del browser e spaccano la palette. */
+.marchio a { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.dove a { color: var(--mut); text-decoration: underline; text-underline-offset: 3px; }
+.dove a:hover, .nome a:hover { color: var(--acc); }
+.nome a { color: inherit; text-decoration: none; }
+.giorno h2 a { color: inherit; text-decoration: none; }
+.giorno h2 a:hover { color: var(--acc); }
+.anticipo a, .lead a, .sommario a, .vuoto a { color: inherit; }
+
+/* Le briciole in fondo: portano alle pagine per zona e categoria. Sono l'unico
+   modo perché un crawler ci arrivi — una pagina senza link in entrata non viene
+   visitata, per quanto stia in sitemap.xml. */
+.trame { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.trame a {
+  border: 2px solid var(--line); padding: 5px 10px 3px; text-decoration: none; color: var(--mut);
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+}
+.trame a:hover { border-color: var(--acc); color: var(--acc); }
+
+/* ---------------------------------------------------------------- cinema
+   Una riga qui è un FILM, e sotto ci sono le sale che lo danno: nome, comune,
+   orario, prezzo. È la stessa forma delle slide, ed è la ragione per cui questa
+   sezione esiste — i titoli li sa Google, le sale no. */
+
+ul.lista.cinema li.film { align-items: flex-start; }
+
+ul.sale {
+  list-style: none; margin-top: 10px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+ul.sale li {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 0; border: 0; font-size: 15px; line-height: 1.35;
+}
+ul.sale .sala { flex: 1; min-width: 0; }
+ul.sale .sala a { color: var(--acc); font-weight: 700; text-decoration: none; }
+ul.sale .sala a:hover { text-decoration: underline; }
+ul.sale .comune { color: var(--mut); font-weight: 500; }
+ul.sale .comune::before { content: "· "; }
+ul.sale b { flex: none; font-weight: 700; color: var(--fg); white-space: nowrap; }
+ul.sale .prezzo {
+  flex: none; min-width: 76px; padding: 3px 7px 1px; font-size: 15px;
+  border-width: 1.5px; align-self: baseline;
+}
+
+.conta {
+  flex: none; width: 62px; text-align: center; align-self: flex-start;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 12px;
+  letter-spacing: .12em; text-transform: uppercase;
+  border: 2px solid var(--acc); color: var(--acc); padding: 6px 4px 5px; line-height: 1;
+}
+.conta b { display: block; font-family: 'MM Display', Georgia, serif; font-weight: 400;
+  font-size: 24px; line-height: 1; margin-bottom: 2px; }
+
+.fnota {
+  margin-top: 8px; font-size: 14px; font-style: italic;
+  color: var(--mut); font-weight: 500;
+}
+
+/* Il ponte dalla guida eventi alla sezione cinema. Non è una riga di link come
+   la trama in fondo: è un blocco che dice cosa c'è di là e quanto è grosso, e sta
+   in coda alla guida perché chi è arrivato in fondo ha finito di leggere. Prende
+   l'ambra del tema cinema anche dentro i temi weekend e settimana, così si vede
+   che porta da un'altra parte. */
+.rimando {
+  display: block; margin-top: 46px; text-decoration: none; color: inherit;
+  border: 2px solid #F2C14E; background: #101826; color: #ECE6DA;
+  padding: 22px 24px 24px; transition: transform .12s ease;
+}
+.rimando:hover { transform: translateY(-2px); }
+.rimando:focus-visible { outline: 3px solid #FF5C39; outline-offset: 3px; }
+.rimando .occhiello { display: flex; align-items: center; gap: 14px; }
+.rimando .occhiello span {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 15px;
+  letter-spacing: .26em; text-transform: uppercase; color: #F2C14E;
+}
+.rimando .occhiello::after { content: ""; flex: 1; height: 2px; background: #F2C14E; }
+.rimando b {
+  display: block; margin-top: 12px; font-family: 'MM Display', Georgia, serif; font-weight: 400;
+  font-size: 40px; line-height: 1; color: #F2C14E; text-transform: uppercase;
+}
+.rimando .dettaglio { display: block; margin-top: 10px; font-size: 16px; color: #ECE6DA; }
+.rimando .freccia {
+  display: inline-block; margin-top: 16px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 17px;
+  letter-spacing: .12em; text-transform: uppercase;
+  background: #FF5C39; color: #101826; padding: 9px 15px 7px;
+}
+
+/* Nelle pagine sala la prima colonna non è un'ora secca ma un "quando"
+   ("lun 7, 21:00", "mar 16:00 · mer 21:00"): serve più larghezza. */
+ul.lista.orari .ora { width: 132px; font-size: 20px; line-height: 1.25; }
+
+.tab.cinema { border-color: var(--acc); }
+
+@media (max-width: 560px) {
+  ul.sale li { flex-wrap: wrap; gap: 6px 10px; }
+  ul.sale .sala { flex: 1 0 100%; }
+  .conta { width: 52px; }
+}
+
+/* ---------------------------------------------------------------- filtri cinema
+   Gli stessi blocchi `.filtro` della home; in più un campo di ricerca e un menu
+   per la sala (sono venti e passa: in chip sarebbero un muro). Su desktop i
+   filtri corti stanno a due per riga, sul telefono uno sotto l'altro. */
+.filtri-cinema { grid-template-columns: 1fr 1fr; gap: 18px 28px; }
+.filtri-cinema #filtro-titolo, .filtri-cinema #filtro-genere,
+.filtri-cinema .filtri-nota, .filtri-cinema .filtro-kw { grid-column: 1 / -1; }
+.filtri-cinema .filtro-kw { margin-top: 0; }
+.filtri-cinema label.filtro-tit { display: block; }
+.campo {
+  display: block; width: 100%; margin-top: 12px;
+  font: inherit; font-size: 17px; font-weight: 600; color: var(--fg);
+  background: none; border: 2px solid var(--line); border-radius: 0;
+  padding: 10px 12px;
+}
+.campo:hover { border-color: var(--mut); }
+.campo:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.campo::placeholder { color: var(--mut); opacity: 1; }
+select.campo option { background: var(--bg); color: var(--fg); }
+.kw-filtro button small { font-size: 12px; font-weight: 500; opacity: .8; }
+ul.sale li { flex-wrap: wrap; }
+ul.sale .orari {
+  flex: 1 0 100%; font-size: 14px; font-weight: 700; color: var(--acc);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .filtri-cinema { grid-template-columns: 1fr; gap: 16px; }
+  .campo { font-size: 16px; }   /* sotto i 16px iOS fa lo zoom sul campo */
+}
+
+/* ---------------------------------------------------------------- mappa
+   Il blocco sotto i filtri della home (app.js, apriMappa). La libreria e la
+   mappa della provincia stanno in /mappa/, servite da qui come i caratteri. */
+
+.mappa-blocco { margin-top: 22px; }
+.mappa {
+  margin-top: 14px; height: min(62vh, 520px); border: 2px solid var(--line);
+  background: var(--bg);
+}
+.mappa-nota, .mappa-errore { margin-top: 8px; font-size: 14px; color: var(--mut); }
+.mappa-errore { padding: 20px; }
+.mappa .maplibregl-ctrl-attrib { font-size: 11px; }
+
+/* La schermata di caricamento della mappa (app.js, caricatore): copre la mappa finché non è
+   disegnata, con la barra di avanzamento. Sparisce in dissolvenza. */
+.mappa { position: relative; }
+.mappa-carica {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+  background: var(--bg); color: var(--fg); transition: opacity .35s ease;
+}
+.mappa-carica.via { opacity: 0; pointer-events: none; }
+.mappa-carica-dentro { width: min(78%, 320px); text-align: center; }
+.mappa-carica-dentro::before {
+  content: "⌖"; display: block; font-size: 34px; line-height: 1; color: var(--acc); margin-bottom: 10px;
+  animation: mappa-pulsa 1.4s ease-in-out infinite;
+}
+.mappa-carica-testo { font: 600 15px/1.3 'Noto Sans', system-ui, sans-serif; margin: 0 0 12px; }
+.mappa-barra { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.mappa-barra i { display: block; height: 100%; background: var(--acc); transform: scaleX(0);
+  transform-origin: left; transition: transform .2s linear; }
+.mappa-carica-azione { margin: 14px 0 0; }
+.mappa-carica.fallita .mappa-barra { display: none; }
+.mappa-carica.fallita .mappa-carica-dentro::before { animation: none; }
+@keyframes mappa-pulsa { 50% { opacity: .35; transform: scale(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  .mappa-carica-dentro::before { animation: none; }
+  .mappa-barra i { transition: none; }
+}
+
+/* La scheda di un punto: ferma in fondo alla mappa, a tutta larghezza (app.js, apriScheda). */
+.mappa-cornice { position: relative; }
+.mappa-scheda {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3;
+  max-height: 46%; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); color: var(--fg); border: 2px solid var(--acc); border-radius: var(--raggio, 0);
+  padding: 12px 14px; font: 14px/1.35 'Noto Sans', system-ui, sans-serif;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+@media (min-width: 700px) { .mappa-scheda { left: auto; width: 360px; } }
+.scheda-mappa { position: relative; }
+.scheda-mappa .chiudi-scheda {
+  position: absolute; top: -6px; right: -6px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--carta, transparent); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.scheda-mappa .chiudi-scheda:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.tessera.zero { opacity: .45; }
+.popup-eventi .maplibregl-popup-content {
+  background: var(--bg); color: var(--fg); border: 2px solid var(--acc);
+  border-radius: 0; padding: 12px 14px; font: 14px/1.35 'Noto Sans', system-ui, sans-serif;
+  max-height: 46vh; overflow-y: auto;
+}
+.popup-eventi .maplibregl-popup-tip { display: none; }
+.popup-eventi .maplibregl-popup-close-button { color: var(--fg); font-size: 20px; padding: 0 6px; }
+.scheda-mappa .dove-mappa { margin: 0; font-size: 15px; padding-right: 36px; }
+.scheda-mappa .approssimata { display: block; font-size: 12px; color: var(--mut); margin-top: 2px; }
+.scheda-mappa ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.scheda-mappa li + li { border-top: 1px solid var(--line); }
+.scheda-mappa .voce {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline;
+  width: 100%; padding: 7px 0; background: none; border: 0; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; text-decoration: none;
+}
+.scheda-mappa a.voce:hover .cosa { text-decoration: underline; }
+.scheda-mappa .quando { order: 0; color: var(--mut); font-size: 12px; white-space: nowrap; text-transform: uppercase; }
+.scheda-mappa .cosa small { display: block; color: var(--mut); font-size: 12px; }
+.scheda-mappa .prezzo { font-size: 12px; white-space: nowrap; min-width: 0; padding: 2px 6px; }
+
+/* ---------------------------------------------------------------- pagina unica
+   (3/12/2026) Ricerca, quando, altri filtri, righe cliccabili, cinema del giorno. */
+
+/* La riga intera porta alla pagina dell'evento: il link del nome si allarga a tutta la riga.
+   Le parole chiave (bottoni) e i link nella riga stanno sopra. */
+ul.lista li { position: relative; }
+.vai { color: inherit; text-decoration: none; }
+.vai::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+ul.lista li:hover .vai { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.vai:focus-visible { outline: 3px solid var(--hot); outline-offset: 3px; }
+ul.lista li .kw, ul.lista li .dove a { position: relative; z-index: 1; }
+/* La riga delle parole chiave non ruba il tocco: apre l'evento ovunque non ci sia un bottone. */
+ul.lista li .kw { pointer-events: none; }
+ul.lista li .kw button { pointer-events: auto; }
+/* Il prezzo "n.d." è semitrasparente e finiva sopra il link: anche lì il tocco apre l'evento. */
+ul.lista li .prezzo { pointer-events: none; }
+.verso { font-size: 12px; color: var(--mut); letter-spacing: .02em; white-space: nowrap; }
+.ora small { display: block; font-family: 'Noto Sans', sans-serif; font-size: 13px; font-weight: 600;
+  color: var(--mut); letter-spacing: 0; margin-top: 2px; }
+.top {
+  display: inline-block; margin-left: 10px; vertical-align: 3px;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 12px;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--hot);
+  border: 1.5px solid var(--hot); padding: 2px 6px 1px;
+}
+
+.cerca { margin-top: 26px; }
+.cerca input {
+  display: block; width: 100%; margin-top: 8px; padding: 12px 14px;
+  font: inherit; font-size: 18px; color: var(--fg); background: transparent;
+  border: 2px solid var(--line); border-radius: 0;
+}
+.cerca input:focus { outline: none; border-color: var(--acc); }
+.cerca input::placeholder { color: var(--mut); }
+
+#filtro-quando { margin-top: 22px; }
+.giorni-striscia { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.giorni-striscia .chip { flex: none; }
+.giorni-striscia .chip b { font-family: 'MM Display', Georgia, serif; font-weight: 400; font-size: 17px; letter-spacing: 0; }
+.chip em { font-style: normal; opacity: .65; font-size: 13px; letter-spacing: .04em; text-transform: none; }
+
+.filtri-piu { margin-top: 22px; border-top: 2px solid var(--line); padding-top: 14px; }
+.filtri-piu > summary {
+  cursor: pointer; list-style: none;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 17px; letter-spacing: .14em; text-transform: uppercase;
+}
+.filtri-piu > summary::-webkit-details-marker { display: none; }
+.filtri-piu > summary::before { content: "+ "; color: var(--acc); }
+.filtri-piu[open] > summary::before { content: "– "; }
+.filtri-piu > summary em { font-style: normal; color: var(--acc); margin-left: 8px; }
+.filtri-piu .filtro { margin-top: 16px; }
+.kw-filtro button:disabled { opacity: .35; cursor: default; }
+
+.esito { margin-top: 22px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; font-size: 17px; }
+.esito b { font-family: 'MM Display', Georgia, serif; font-weight: 400; color: var(--acc); font-size: 22px; }
+.esito .link { font-size: 15px; color: var(--mut); }
+
+/* Il cinema in fondo a ogni giorno: chiuso, si apre. */
+details.cine { margin-top: 22px; border: 2px solid var(--line); padding: 12px 14px; }
+details.cine > summary {
+  cursor: pointer; list-style: none;
+  font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 17px; letter-spacing: .12em; text-transform: uppercase;
+}
+details.cine > summary::-webkit-details-marker { display: none; }
+details.cine > summary span { color: var(--acc); }
+details.cine > summary::after { content: " +"; color: var(--mut); }
+details.cine[open] > summary::after { content: " –"; }
+details.cine > summary em { font-style: normal; color: var(--mut); }
+.cine-lista { margin-top: 8px; }
+.cine-lista li { padding: 12px 0; }
+.cine-lista .nome { font-size: 17px; }
+.sale-giorno { margin-top: 6px; font-size: 14px; line-height: 1.6; color: var(--mut); }
+.sala-g { display: inline; }
+.sala-g + .sala-g::before { content: " · "; }
+.sala-g a, .sale-giorno a { color: var(--fg); text-decoration: none; position: relative; z-index: 1; }
+.sala-g a:hover, .sale-giorno a:hover { text-decoration: underline; }
+.sala-g b, .sale-giorno b { color: var(--fg); font-weight: 700; }
+.sala-g .comune { color: var(--mut); }
+details.cine .piu { margin-top: 10px; font-size: 14px; }
+
+/* L'archivio: anni, mesi, giorni. */
+h2.anno { margin-top: 54px; font-family: 'MM Display', Georgia, serif; font-weight: 400; font-size: clamp(40px, 10vw, 64px); }
+.giorno.mese { margin-top: 26px; }
+.giorno.mese h3 {
+  font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 24px;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.giorno.mese h3 a { color: inherit; }
+.giorno.mese h3 span { color: var(--mut); font-size: 15px; letter-spacing: .1em; margin-left: 8px; }
+a.chip { text-decoration: none; }
+a.chip em { margin-left: 6px; }
+a.chip.futuro { border-color: var(--acc); }
+.indice-mese .chip { padding: 5px 10px; min-width: 40px; justify-content: center; }
+.giorno h2 a { color: inherit; text-decoration: none; }
+.giorno h2 a:hover { color: var(--acc); }
+a.tab { text-decoration: none; display: inline-block; }
+
+/* ================================================================ v2 (3/12/2026)
+   Pagina unica più semplice: testata corta, barra di ricerca e giorni che resta in
+   alto, categorie a tessere, eventi a schede. Vale anche per le pagine giorno,
+   mese, zona e categoria (stesso markup delle righe). Colori solo dai token. */
+
+:root { --carta: color-mix(in srgb, var(--fg) 5%, var(--bg)); --raggio: 14px; }
+.guscio { max-width: 1100px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* testata */
-.testata{border-bottom:2px solid var(--inchiostro)}
-.testata .largo{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:12px;flex-wrap:wrap}
-.logo{font-size:28px;text-decoration:none;line-height:1}
-.logo b{color:var(--blu-testo);font-weight:400}
-.menu{display:flex;flex-wrap:nowrap;gap:15px;overflow-x:auto;scrollbar-width:none;font-size:14px;font-weight:700;max-width:100%}
-.menu a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
-.menu a:hover,.menu a[aria-current]{border-bottom-color:var(--blu)}
+.testata h1, header h1 { font-size: clamp(44px, 9vw, 88px); line-height: .95; margin-top: 26px; }
+.testata h1 em { display: inline; }
+.sottotitolo { margin-top: 10px; font-size: 17px; color: var(--mut); font-weight: 500; }
+.tabs { gap: 6px; }
+.tab { border-radius: 999px; padding: 7px 14px 5px; font-size: 14px; }
 
-/* eroe */
-.eroe{padding:22px 0 14px}
-.occhiello{margin:0 0 12px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--blu-testo)}
-.eroe h1{font-size:clamp(34px,7vw,64px);line-height:1}
-.eroe h1 em{color:var(--blu-testo);font-style:normal}
-.lead{font-size:clamp(16px,2.2vw,19px);color:var(--muto);max-width:760px;margin:10px 0 0}
-.lead strong{color:var(--inchiostro)}
+/* barra: ricerca + quando, resta in alto */
+.barra {
+  position: sticky; top: 0; z-index: 20; margin: 22px -22px 0; padding: 12px 22px 10px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.cerca { position: relative; margin: 0; }
+.cerca::before {
+  content: ""; position: absolute; left: 16px; top: 50%; width: 14px; height: 14px; margin-top: -9px;
+  border: 2.5px solid var(--mut); border-radius: 50%;
+}
+.cerca::after {
+  content: ""; position: absolute; left: 30px; top: 50%; width: 7px; height: 2.5px; margin-top: 5px;
+  background: var(--mut); transform: rotate(45deg);
+}
+.cerca input {
+  margin: 0; padding: 13px 16px 13px 46px; border-radius: 999px; font-size: 17px;
+  background: var(--carta); border: 2px solid transparent;
+}
+.cerca input:focus { border-color: var(--acc); }
 
-/* barra dei filtri */
-.barra{background:var(--fondo);border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:12px 0 12px;margin-top:6px}
-.riga-cerca{display:flex;gap:10px;align-items:center}
-.cerca{flex:1;min-width:0}
-.cerca input{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:2px solid var(--inchiostro);border-radius:999px;background:var(--carta);color:var(--inchiostro)}
-.cerca input:focus{outline:3px solid var(--blu);outline-offset:1px}
-.vista{display:flex;border:2px solid var(--inchiostro);border-radius:999px;overflow:hidden;flex:none}
-.vista button{font:700 15px var(--sans);padding:9px 15px;border:0;background:transparent;color:var(--inchiostro);cursor:pointer}
-.vista button[aria-pressed=true]{background:var(--inchiostro);color:var(--fondo)}
-.riga-quando,.riga-cat{display:flex;gap:8px;overflow-x:auto;padding:9px 0 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.riga-quando::-webkit-scrollbar,.riga-cat::-webkit-scrollbar{display:none}
-.chip{flex:none;font:700 14px var(--sans);padding:7px 14px;border:2px solid var(--inchiostro);border-radius:999px;background:transparent;color:var(--inchiostro);cursor:pointer;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--blu);border-color:var(--blu);color:var(--scuro-su-blu)}
-.riga-cat .chip{border-color:var(--linea);font-weight:400;font-size:14px}
-.riga-cat .chip[aria-pressed=true]{font-weight:700}
-.altri-filtri{padding:4px 0}
-.altri-filtri summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--blu-testo);padding:6px 0;list-style:none}
-.altri-filtri summary::-webkit-details-marker{display:none}
-.altri-filtri summary::after{content:" ▾"}
-.altri-filtri[open] summary::after{content:" ▴"}
-.filtri-griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:6px 0 4px}
-.filtri-griglia label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muto)}
-.filtri-griglia select{font:400 16px var(--sans);padding:9px 10px;border:2px solid var(--linea);border-radius:10px;background:var(--carta);color:var(--inchiostro)}
+.quando-riga, .tessere, .tag {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.quando-riga::-webkit-scrollbar, .tessere::-webkit-scrollbar, .tag::-webkit-scrollbar { display: none; }
+.quando-riga { margin-top: 10px; align-items: stretch; }
+.quando-riga .sep { flex: none; width: 2px; background: var(--line); margin: 4px 2px; }
 
-/* risultati */
-.risultati{padding-top:18px;padding-bottom:30px}
-.conta{margin:0 0 14px;font-weight:700;color:var(--muto);font-size:15px}
-.elenco{display:grid;grid-template-columns:1fr;gap:14px}
-@media(min-width:640px){.elenco{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:980px){.elenco{grid-template-columns:repeat(3,1fr)}}
-.m{position:relative;background:var(--carta);border:2px solid var(--inchiostro);border-radius:var(--raggio);padding:14px 16px 0;display:flex;flex-direction:column;gap:5px;overflow:hidden}
-.m:hover{border-color:var(--blu)}
-.m[hidden]{display:none}
-.m-riga{display:flex;justify-content:space-between;align-items:center;min-height:28px}
-.m h3{font-size:23px;line-height:1.12;margin:2px 0 1px;display:flex;gap:9px;align-items:baseline}
-.m h3 a{text-decoration:none}
-.m h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--raggio)}
-.m-sede{margin:0;font-weight:700;font-size:15px}
-.m-sede span{font-weight:400;color:var(--muto)}
-.m-date{margin:0;font-size:15px;color:var(--muto)}
-.m-cat{margin:auto 0 0;padding-top:6px;font-size:13px;color:var(--muto);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.salva{position:relative;z-index:2;font:400 24px/1 var(--sans);background:none;border:0;color:var(--inchiostro);cursor:pointer;padding:4px 8px;margin:-4px -8px -4px 0}
-.salva[aria-pressed=true]{color:var(--blu-testo)}
-.badge{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px 4px;border-radius:5px;display:inline-block}
-.badge:empty{display:none}
-.badge.chiude{background:var(--avviso);color:var(--avviso-testo)}
-.badge.nuova,.badge.apre{background:var(--blu);color:var(--scuro-su-blu)}
-.badge.conclusa{background:var(--linea);color:var(--inchiostro)}
-.ing{font-weight:700;border:1.5px solid var(--linea);border-radius:5px;padding:1px 7px}
-.ing.gratis{background:var(--blu-chiaro);color:var(--blu-testo);border-color:transparent}
-.ing.norma{font-weight:400;color:var(--muto)}
-.vuoto{padding:30px 0;color:var(--muto);font-size:18px}
-.link{font:inherit;background:none;border:0;color:var(--blu-testo);text-decoration:underline;cursor:pointer;padding:0}
+.pill {
+  flex: none; font: inherit; cursor: pointer; color: var(--fg); background: var(--carta);
+  border: 2px solid transparent; border-radius: 999px; padding: 9px 16px 8px;
+  font-weight: 700; font-size: 15px; white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.pill:hover { border-color: var(--line); }
+.pill.sel { background: var(--acc); color: var(--on-acc); }
+.pill:focus-visible, .dì:focus-visible, .tessera:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
 
-/* mappa */
-.mappa-box[hidden]{display:none}
-.mappa{height:min(70vh,640px);min-height:360px;border:2px solid var(--inchiostro);border-radius:var(--raggio);overflow:hidden;background:var(--carta)}
-.mappa-nota{font-size:13px;color:var(--muto);margin:8px 0 0}
-.maplibregl-popup-content{font:400 15px/1.4 var(--sans);color:#161514;border-radius:12px;padding:12px 14px;max-width:260px}
-.maplibregl-popup-content a{color:#2B3FD6;display:block;margin-top:4px}
-.maplibregl-popup-content a.pp-m{color:#161514;text-decoration:none;padding:5px 0;border-top:1px solid #E3DED3;line-height:1.3}
-.maplibregl-popup-content a.pp-m i{font-style:normal;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
-.pp-az{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
-.maplibregl-popup-content .bott.portami{display:inline-flex;margin:0;color:#fff;background:#2B3FD6;border-color:#2B3FD6;padding:7px 12px;font-size:14px}
-.maplibregl-popup-content strong{display:block;font-family:var(--serif);font-weight:400;font-size:19px}
+.dì {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 54px; padding: 4px 0; font: inherit; cursor: pointer; color: var(--fg);
+  background: var(--carta); border: 2px solid transparent; border-radius: 12px; line-height: 1;
+}
+.dì small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+.dì b { font-family: 'MM Display', Georgia, serif; font-weight: 400; font-size: 22px; margin: 2px 0; }
+.dì:hover { border-color: var(--line); }
+.dì.sel { background: var(--acc); color: var(--on-acc); }
+.dì.sel small { color: var(--on-acc); opacity: .75; }
 
-/* scheda di una mostra / di un luogo */
-.scheda{padding-top:26px;padding-bottom:10px}
-.scheda h1{font-size:clamp(34px,6.4vw,62px);margin:4px 0 8px}
-.briciole{font-size:14px;color:var(--muto);margin-bottom:18px}
-.dati{display:grid;grid-template-columns:110px 1fr;gap:0;margin:22px 0;border-top:2px solid var(--inchiostro);max-width:760px}
-.dati dt,.dati dd{margin:0;padding:11px 0;border-bottom:1px solid var(--linea)}
-.dati dt{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--muto);padding-top:14px}
-.azioni{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
-.bott{display:inline-block;font:700 15px var(--sans);text-decoration:none;padding:11px 18px;border:2px solid var(--inchiostro);border-radius:999px;background:transparent;color:var(--inchiostro);cursor:pointer}
-.bott:hover{border-color:var(--blu);color:var(--blu-testo)}
-.bott.primario{background:var(--blu);border-color:var(--blu);color:var(--scuro-su-blu)}
-.bott.primario:hover{color:var(--scuro-su-blu);filter:brightness(1.08)}
-.bott[aria-pressed=true]{background:var(--blu-chiaro);border-color:var(--blu);color:var(--blu-testo)}
-.nota-fonte{font-size:14px;color:var(--muto);max-width:760px}
-section.largo>h2,.testo-seo h2,.scheda.testo h2{font-size:clamp(26px,4vw,36px);margin:30px 0 14px}
-.testo-seo,.scheda.testo{max-width:780px}
-.testo-seo p,.scheda.testo p{margin:0 0 14px}
-.archivio-lista,.luoghi-lista{list-style:none;margin:0;padding:0}
-.archivio-lista li,.luoghi-lista li{padding:9px 0;border-bottom:1px solid var(--linea);display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
-.slides{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-@media(min-width:700px){.slides{grid-template-columns:repeat(5,1fr)}}
-.slides img{display:block;width:100%;border:2px solid var(--inchiostro);border-radius:8px}
+/* filtri */
+.filtri { margin-top: 18px; display: block; }
+.tessere { gap: 10px; }
+.tessera {
+  flex: none; width: 112px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 12px 12px 10px; font: inherit; text-align: left; cursor: pointer; color: var(--fg);
+  background: var(--carta); border: 2px solid transparent; border-radius: var(--raggio);
+  transition: transform .15s, background .15s, border-color .15s;
+}
+.tessera:hover { transform: translateY(-2px); border-color: var(--line); }
+.tessera i {
+  font-style: normal; font-size: 24px; line-height: 40px; width: 40px; height: 40px; text-align: center;
+  border-radius: 50%; background: color-mix(in srgb, var(--fg) 10%, transparent);
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+.tessera span { font-weight: 700; font-size: 14px; line-height: 1.2; }
+.tessera em { font-style: normal; font-size: 12px; color: var(--mut); }
+
+/* La fila delle categorie scorre di lato: frecce ai lati e bordi sfumati quando c'è dell'altro
+   (frecceScorri in app.js). Le tessere non cambiano. */
+.scorri-box { position: relative; }
+.scorri-box.ha-dopo .tessere { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.scorri-box.ha-prima .tessere { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px);
+  mask-image: linear-gradient(to right, transparent, #000 56px); }
+.scorri-box.ha-prima.ha-dopo .tessere {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+.freccia {
+  position: absolute; top: 50%; z-index: 2; width: 38px; height: 38px; margin-top: -21px; padding: 0 0 3px;
+  display: grid; place-items: center; font: inherit; font-size: 26px; font-weight: 700; line-height: 1;
+  color: var(--fg); background: var(--carta); border: 2px solid var(--line); border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18); cursor: pointer; transition: transform .15s, border-color .15s;
+}
+.freccia[hidden] { display: none; }
+.freccia.sx { left: -6px; }
+.freccia.dx { right: -6px; }
+.freccia:hover { transform: scale(1.08); border-color: var(--acc); }
+.freccia:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+@media (max-width: 700px) { .freccia { width: 32px; height: 32px; margin-top: -18px; font-size: 22px; } .freccia.sx { left: -4px; } .freccia.dx { right: -4px; } }
+.tessera.sel { background: var(--acc); color: var(--on-acc); }
+.tessera.sel em { color: var(--on-acc); opacity: .75; }
+.tessera.sel i { background: color-mix(in srgb, var(--on-acc) 15%, transparent); }
+
+.tag { margin-top: 12px; }
+.tag button {
+  flex: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  color: var(--mut); background: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px;
+}
+.tag button:hover { color: var(--fg); border-color: var(--mut); }
+.tag button.sel { color: var(--on-acc); background: var(--hot); border-color: var(--hot); }
+
+.riga-opzioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tendina { position: relative; }
+.tendina::after {
+  content: ""; position: absolute; right: 16px; top: 50%; margin-top: -3px; pointer-events: none;
+  border: 5px solid transparent; border-top-color: var(--mut);
+}
+.tendina select {
+  appearance: none; -webkit-appearance: none; font: inherit; font-weight: 700; font-size: 15px;
+  color: var(--fg); background: var(--carta); border: 2px solid transparent; border-radius: 999px;
+  padding: 9px 36px 8px 16px; cursor: pointer;
+}
+.tendina select:hover { border-color: var(--line); }
+.tendina select:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.tendina select option { background: var(--bg); color: var(--fg); }
+
+.esito { margin-top: 18px; }
+.mappa-blocco { margin-top: 12px; }
+.mappa-blocco .bott { border-radius: 999px; }
+.mappa { border-radius: var(--raggio); overflow: hidden; }
+
+/* giorni ed eventi a schede */
+.giorno { margin-top: 44px; }
+.giorno h2 { font-size: clamp(28px, 6vw, 40px); }
+ul.lista:not(.cine-lista) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 16px;
+}
+ul.lista:not(.cine-lista) > li:not(.film) {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ora . prezzo" "corpo corpo corpo";
+  gap: 8px 12px; align-items: start; padding: 14px 16px 14px;
+  background: var(--carta); border: 2px solid transparent; border-radius: var(--raggio);
+  transition: transform .15s, border-color .15s;
+}
+ul.lista:not(.cine-lista) > li:not(.film).primo { border-top: 2px solid transparent; }
+ul.lista:not(.cine-lista) > li:not(.film):hover { transform: translateY(-2px); border-color: var(--acc); }
+ul.lista:not(.cine-lista) > li:not(.film):has(.top) { border-color: color-mix(in srgb, var(--hot) 55%, transparent); }
+ul.lista:not(.cine-lista) > li > .ora { grid-area: ora; width: auto; font-size: 24px; line-height: 1; }
+ul.lista:not(.cine-lista) > li > .ora small { display: inline; margin-left: 6px; font-size: 13px; }
+ul.lista:not(.cine-lista) > li > .corpo { grid-area: corpo; }
+ul.lista:not(.cine-lista) > li > .prezzo, ul.lista:not(.cine-lista) > li > .quando {
+  grid-area: prezzo; min-width: 0; font-size: 15px; padding: 5px 10px 3px; border-radius: 999px; align-self: start;
+}
+ul.lista:not(.cine-lista) > li .nome { font-size: 18px; }
+ul.lista:not(.cine-lista) > li .dove { margin-top: 4px; font-size: 14px; }
+ul.lista:not(.cine-lista) > li .zona { border-radius: 999px; padding: 3px 9px 1px; font-size: 11px; }
+ul.lista:not(.cine-lista) > li .kw span, ul.lista:not(.cine-lista) > li .kw button { border-radius: 999px; }
+.top { border-radius: 999px; }
+details.cine { border-radius: var(--raggio); border: 0; background: var(--carta); padding: 14px 16px; }
+.sempre ul.lista > li { grid-template-areas: "corpo corpo prezzo"; }
+
+@media (max-width: 560px) {
+  .barra { margin: 18px -18px 0; padding: 10px 18px 8px; }
+  ul.lista:not(.cine-lista) { grid-template-columns: 1fr; }
+  ul.lista:not(.cine-lista) > li > .ora { width: auto; font-size: 22px; }
+  .tessera { width: 100px; }
+}
+
+/* Lista | Mappa: nella barra fissa, sempre a portata. */
+.barra { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; }
+.barra .cerca { grid-column: 1; }
+.barra .vista { grid-column: 2; grid-row: 1; }
+.barra .quando-riga { grid-column: 1 / -1; margin-top: 0; }
+.vista { display: inline-flex; background: var(--carta); border-radius: 999px; padding: 4px; }
+.vista button {
+  font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; border: 0; border-radius: 999px;
+  padding: 9px 16px 8px; background: none; color: var(--mut); white-space: nowrap;
+}
+.vista button.sel { background: var(--acc); color: var(--on-acc); }
+.vista button:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.mappa-blocco { margin-top: 14px; scroll-margin-top: 150px; }
+.mappa { height: min(68vh, 620px); margin-top: 0; border: 0; }
+@media (max-width: 560px) {
+  .vista button { padding: 9px 12px 8px; font-size: 14px; }
+  .mappa { height: 62vh; }
+}
+.quando-riga { align-items: center; }
+.quando-riga .pill { align-self: center; }
+.quando-riga .sep { align-self: stretch; }
+.tag { flex-wrap: nowrap; }
+.tag.aperte { flex-wrap: wrap; overflow: visible; }
+.mostra-kw { margin-top: 8px; font-size: 14px; }
+@media (max-width: 560px) {
+  .barra { grid-template-columns: 1fr auto; gap: 8px; }
+  .cerca input { font-size: 16px; padding: 11px 12px 11px 40px; }
+  .cerca::before { left: 13px; }
+  .cerca::after { left: 27px; }
+  .vista { padding: 3px; }
+  .vista button { padding: 8px 10px 7px; }
+  .pill { padding: 8px 13px 7px; font-size: 14px; }
+}
+
+/* ================================================================ stile 2 (anteprima, 3/12/2026)
+   Dopo il feedback: sfondo grigio caldo invece del quasi nero, schede che si staccano dallo
+   sfondo (tre toni vicini: fondo, scheda, scheda accesa), più aria, lime solo per le scelte
+   accese e pochi accenti, filtri secondari in un pannello. */
+:root {
+  --bg: #1F1D1B; --carta: #2B2825; --carta2: #36322E; --line: #3D3934;
+  --fg: #ECE6DB; --mut: #A39C91; --raggio: 16px;
+}
+@media all {
+  :root { --bg: #EDE5D6; --carta: #F8F3EA; --carta2: #FFFFFF; --line: #DCD1BE; --fg: #1F1B17; --mut: #786F64; }
+}
+
+/* testata: meno peso, più ordine */
+.tab.sel { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.tab { background: var(--carta); border-color: transparent; }
+.sottotitolo { font-size: 16px; line-height: 1.45; }
+.invito { margin-top: 18px; border-left: 0; background: var(--carta); border-radius: var(--raggio); padding: 14px 16px; }
+.invito p { font-size: 15px; }
+.invito b { color: var(--fg); }
+.invito .azioni { margin-top: 10px; }
+
+/* barra */
+.barra { background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom-color: transparent;
+  box-shadow: 0 8px 20px -14px rgba(0,0,0,.6); padding-top: 14px; padding-bottom: 12px; gap: 12px; }
+.vista button.sel { background: var(--carta2); color: var(--fg); box-shadow: inset 0 0 0 2px var(--line); }
+.pill, .dì, .tendina select, .cerca input { background: var(--carta); }
+
+/* categorie e riga dei filtri */
+.filtri { margin-top: 26px; }
+.tessere { gap: 12px; padding-bottom: 4px; }
+.tessera { background: var(--carta); padding: 14px 14px 12px; gap: 8px; }
+.tessera i { background: var(--carta2); }
+.esito { margin-top: 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.esito p { font-size: 15px; color: var(--mut); }
+.esito b { color: var(--fg); font-size: 20px; }
+.bott-filtri {
+  display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 800; font-size: 15px;
+  color: var(--fg); background: var(--carta); border: 2px solid var(--line); border-radius: 999px;
+  padding: 9px 16px 8px; cursor: pointer;
+}
+.bott-filtri:hover { border-color: var(--mut); }
+.bott-filtri.acceso { border-color: var(--acc); }
+.bott-filtri b { min-width: 22px; height: 22px; border-radius: 999px; background: var(--acc); color: var(--on-acc);
+  font-size: 13px; line-height: 22px; text-align: center; padding: 0 6px; }
+.icona-filtri { width: 16px; height: 12px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; position: relative; }
+.icona-filtri::after { content: ""; position: absolute; left: 3px; right: 3px; top: 3px; border-top: 2px solid currentColor; }
+
+/* il pannello: dal basso sul telefono, al centro sul computer */
+dialog.pannello {
+  margin: auto; width: min(560px, calc(100% - 32px)); max-height: min(80vh, 760px); padding: 0;
+  background: var(--bg); color: var(--fg); border: 0; border-radius: 22px; overflow: hidden;
+  display: none; flex-direction: column; box-shadow: 0 30px 80px rgba(0,0,0,.5);
+}
+dialog.pannello[open] { display: flex; }
+dialog.pannello::backdrop { background: rgba(0,0,0,.55); }
+.pannello-testa { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+.pannello-testa h2 { font-family: 'MM Display', Georgia, serif; font-weight: 400; text-transform: uppercase; font-size: 30px; }
+.chiudi-pannello { width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--carta); color: var(--fg);
+  font-size: 24px; line-height: 1; cursor: pointer; }
+.pannello-corpo { overflow-y: auto; padding: 4px 20px 20px; overscroll-behavior: contain; }
+.pannello h3 { flex: 1 0 100%; margin: 18px 0 2px; font-family: 'Noto Sans', sans-serif; font-weight: 800;
+  font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--mut); }
+.pannello .riga-opzioni { margin-top: 0; gap: 10px; }
+.pannello .tag { flex-wrap: wrap; overflow: hidden; max-height: 136px; margin-top: 10px; }
+.pannello .tag.aperte { max-height: none; }
+.pannello .tag button { background: var(--carta); border-color: transparent; color: var(--fg); }
+.pannello .tag button.sel { background: var(--hot); color: #141110; }
+.pannello-piede { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.pannello-piede .bott.pieno { flex: 1; max-width: 300px; border-radius: 999px; padding: 13px 18px 11px; }
+@media (max-width: 560px) {
+  dialog.pannello { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 86vh; border-radius: 22px 22px 0 0; }
+}
+
+/* giorni ed eventi: schede staccate dal fondo, più aria, lime solo dove serve */
+.giorno { margin-top: 60px; }
+.giorno h2 { margin-bottom: 4px; }
+ul.lista:not(.cine-lista) { gap: 14px; margin-top: 18px; }
+ul.lista:not(.cine-lista) > li:not(.film) {
+  background: var(--carta); padding: 16px 18px; gap: 10px 14px; border: 1px solid transparent;
+  box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 16px -12px rgba(0,0,0,.6);
+}
+ul.lista:not(.cine-lista) > li:not(.film):hover { border-color: var(--line); background: var(--carta2); }
+ul.lista:not(.cine-lista) > li:not(.film):has(.top) { border-color: color-mix(in srgb, var(--hot) 45%, transparent); }
+.ora { color: var(--fg); }
+ul.lista li.extra .ora { color: var(--mut); }
+.zona { background: var(--carta2); color: var(--mut); }
+.nome i { color: inherit; }
+.prezzo { border-color: var(--line); color: var(--fg); }
+.prezzo.nd { color: var(--mut); }
+.prezzo.pay { background: var(--carta2); border-color: var(--carta2); color: var(--fg); }
+ul.lista:not(.cine-lista) > li .dove { margin-top: 6px; line-height: 1.4; }
+ul.lista:not(.cine-lista) > li .kw button:not(.sel), ul.lista:not(.cine-lista) > li .kw span { background: var(--carta2); border-color: transparent; }
+details.cine { background: var(--carta); }
+.piu a { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 560px) {
+  .giorno { margin-top: 48px; }
+  ul.lista:not(.cine-lista) > li:not(.film) { padding: 15px 16px; }
+}
+
+/* invito al profilo in una riga, titolo più contenuto sul telefono */
+.invito { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 0; margin-top: 16px; }
+.invito-apri { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left;
+  font: inherit; color: var(--fg); background: none; border: 0; padding: 10px 6px 10px 16px; cursor: pointer; }
+.invito-apri b { font-weight: 800; font-size: 15px; white-space: nowrap; }
+.invito-apri span { font-size: 14px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.invito-apri i { margin-left: auto; font-style: normal; color: var(--acc); font-weight: 800; font-size: 18px; }
+.invito-no { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 0; background: var(--carta2);
+  color: var(--mut); font-size: 20px; line-height: 1; cursor: pointer; }
+.invito-apri:focus-visible, .invito-no:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .testata h1, header h1 { font-size: 40px; margin-top: 20px; }
+  .sottotitolo { font-size: 15px; margin-top: 8px; }
+  .tabs { margin-top: 14px; }
+}
+
+/* zona e orario a bottoni (più d'uno), le schede in alto tolte */
+.pannello .a-capo { flex-basis: 100%; height: 0; }
+.pannello .pill small { font-weight: 500; color: var(--mut); margin-left: 4px; font-size: 12px; }
+.pannello .pill.sel small { color: var(--on-acc); opacity: .7; }
+.testata .marchio + h1 { margin-top: 22px; }
+
+/* La barra fissa è piena: semitrasparente lasciava vedere la mappa (e le icone) che le scorre sotto. */
+.barra { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 30; }
+.mappa-cornice { isolation: isolate; }
+
+/* mappa a schermo intero sul telefono (body.mappa-piena, app.js apriMappa) */
+.mappa-testa { display: none; }
+body.mappa-piena { overflow: hidden; }
+body.mappa-piena .mappa-blocco {
+  position: fixed; inset: 0; z-index: 60; margin: 0; background: var(--bg);
+  display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom);
+}
+body.mappa-piena .mappa-testa {
+  display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  background: var(--bg); box-shadow: 0 6px 16px -10px rgba(0,0,0,.6); z-index: 2;
+}
+.mappa-chiudi { flex: none; width: 42px; height: 42px; border-radius: 999px; border: 0; background: var(--carta);
+  color: var(--fg); font-size: 26px; line-height: 1; cursor: pointer; }
+.mappa-quando { position: relative; flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.mappa-quando::-webkit-scrollbar { display: none; }
+.mappa-quando .pill { padding: 8px 12px 7px; font-size: 14px; }
+.mappa-testa .bott-filtri { flex: none; padding: 10px 12px; }
+body.mappa-piena .mappa-cornice { flex: 1; min-height: 0; }
+body.mappa-piena .mappa { height: 100%; border-radius: 0; }
+body.mappa-piena .mappa-nota { position: absolute; top: calc(70px + env(safe-area-inset-top)); left: 12px; right: 12px;
+  z-index: 2; margin: 0; padding: 8px 12px; font-size: 13px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+body.mappa-piena .mappa-scheda { bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+/* fila delle locandine in cima alla pagina (app.js, filaLocandine) */
+.vetrine { margin-top: 22px; }
+.vfila h2 { font-family: 'MM Display', Georgia, serif; font-weight: 400; text-transform: uppercase; font-size: 24px; line-height: 1; }
+.vscorri { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 12px -22px 0; padding: 0 22px 4px;
+  scroll-snap-type: x mandatory; scroll-padding: 0 22px; }
+.vscorri::-webkit-scrollbar { display: none; }
+.vcarta { flex: none; width: 168px; scroll-snap-align: start; text-decoration: none; color: var(--fg);
+  background: var(--carta); border-radius: var(--raggio); overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }
+.vcarta:hover { transform: translateY(-2px); }
+.vcarta:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.vimg { position: relative; aspect-ratio: 4 / 5; background: var(--carta2); overflow: hidden; }
+.vimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vprezzo { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px 3px; border-radius: 999px; background: var(--bg); color: var(--fg);
+  font: 700 13px/1.2 'Noto Sans', sans-serif; }
+.vtesto { padding: 10px 12px 12px; display: grid; gap: 4px; }
+.vtesto small { font-size: 12px; font-weight: 700; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vtesto b { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 900px) { .vcarta { width: 190px; } .vscorri { margin: 12px 0 0; padding: 0 0 4px; scroll-padding: 0; } }
+@media (max-width: 560px) { .vscorri { margin: 12px -18px 0; padding: 0 18px 4px; scroll-padding: 0 18px; } .vcarta { width: 150px; } }
+
+/* ================================================================ pulsanti, tutti uguali (3/12/2026)
+   Una famiglia sola: pillole arrotondate, Archivo, niente maiuscolo spaziato (era lo stile delle
+   slide). Fondo --carta, bordo che compare al passaggio, lime solo per l'azione principale e
+   per le scelte accese. Varianti: .pieno (azione principale), piccolo (.apri-profilo). */
+.bott, .bott-filtri, .chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: 'Noto Sans', system-ui, sans-serif; font-weight: 700; font-size: 15px; line-height: 1.2;
+  letter-spacing: 0; text-transform: none; white-space: nowrap;
+  color: var(--fg); background: var(--carta); border: 2px solid transparent; border-radius: 999px;
+  padding: 9px 16px 8px; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.bott:hover, .bott-filtri:hover, .chip:hover { border-color: var(--line); }
+.bott.pieno, .chip.sel { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.bott.pieno:hover { filter: brightness(1.05); }
+.bott-filtri.acceso { border-color: var(--acc); }
+.bott:focus-visible, .bott-filtri:focus-visible, .chip:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.marchio .apri-profilo { margin-left: auto; font-size: 13px; padding: 7px 14px 6px; }
+.chip { font-size: 14px; padding: 8px 14px 7px; }
+.chip i { width: auto; height: auto; line-height: 1; background: none !important; vertical-align: 0; }
+.chips { gap: 8px; }
+dialog.profilo .azioni, .tour-box .azioni { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pannello-piede .bott.pieno { padding: 12px 18px 11px; }
+/* i giorni (Gio 3 dic) diventano pillole come le altre: prima erano tessere alte il doppio */
+.dì { flex-direction: row; gap: 5px; width: auto; padding: 9px 14px 8px; border-radius: 999px; line-height: 1;
+  border: 2px solid transparent; }
+.dì small { font-size: 12px; letter-spacing: .04em; }
+.dì b { font-family: 'Noto Sans', sans-serif; font-weight: 800; font-size: 15px; margin: 0; }
+.dì:hover { border-color: var(--line); }
+.quando-riga .sep { margin: 6px 2px; }
+
+/* salva, calendario, condividi: una barra in fondo alla scheda, staccata da una riga, tre
+   bottoni larghi e alti 44 px (la misura di un dito), sopra il link che copre la scheda. */
+ul.lista:not(.cine-lista) > li > .gesti { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr);
+  grid-column: 1 / -1; grid-area: auto / 1 / auto / -1; margin: 2px -16px -15px; border-top: 1px solid var(--line); }
+@media (min-width: 701px) { ul.lista:not(.cine-lista) > li > .gesti { margin: 2px -18px -16px; } }
+.gesto { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  font: 600 13px/1.2 'Noto Sans', system-ui, sans-serif; color: var(--mut); background: none; border: 0;
+  cursor: pointer; transition: color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+.gesto + .gesto { border-left: 1px solid var(--line); }
+.gesto:hover, .gesto:active { color: var(--fg); background: var(--carta2); }
+.gesto[aria-pressed="true"] { color: var(--acc); }
+.gesto:focus-visible { outline: 3px solid var(--hot); outline-offset: -3px; }
+.gesto svg { width: 16px; height: 16px; flex: none; }
+#solo-salvati b { min-width: 22px; height: 22px; border-radius: 999px; background: var(--acc); color: var(--on-acc);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; padding: 0 6px; }
+#solo-salvati.acceso { background: var(--acc); color: var(--on-acc); }
+#solo-salvati.acceso b { background: var(--on-acc); color: var(--acc); }
+/* /discoteche/: l'elenco dei locali da ballo */
+.locali-disco { list-style: none; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.locali-disco li { background: var(--carta); border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 14px; line-height: 1.25; }
+.locali-disco a { color: var(--fg); text-decoration: none; }
+.locali-disco a:hover { color: var(--acc); }
+.locali-disco small { display: block; color: var(--mut); font-weight: 500; margin-top: 2px; }
+/* schede affiancate (computer) alte uguali: la barra resta sul fondo */
+ul.lista:not(.cine-lista) > li[data-i] { grid-template-rows: auto 1fr auto; }
+
+/* vicino a me (app.js) */
+#vicino { gap: 6px; }
+#vicino .icona-pos { width: 17px; height: 17px; }
+#vicino.acceso { background: var(--acc); color: var(--on-acc); }
+.dove .km { display: inline-block; margin-right: 6px; padding: 2px 8px 1px; border-radius: 999px;
+  background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--fg); font-size: 12px; font-weight: 700; }
+.esito { flex-wrap: wrap; row-gap: 10px; }
+/* mappa che non si carica: il messaggio sopra la tela (app.js, salvagenteMappa) */
+.mappa .mappa-errore { position: absolute; z-index: 3; left: 16px; right: 16px; top: 40%; margin: 0; text-align: center;
+  background: var(--carta); color: var(--fg); border-radius: var(--raggio); box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); }
+.mappa .mappa-errore .bott { margin-top: 10px; }
+
+/* ---------------------------------------------------------------- la pagina di un evento (/evento/) */
+.scheda { margin-top: 28px; max-width: 680px; }
+.scheda h1, .scheda h1.lungo, h1.lungo { margin-top: 16px; overflow-wrap: break-word; }
+h1.lungo, .scheda h1.lungo { font-size: clamp(34px, 7.5vw, 60px); line-height: 1.05; }
+.scheda .fatti { margin: 22px 0 0; display: grid; gap: 8px; }
+.scheda .fatti > div {
+  display: grid; grid-template-columns: 82px 1fr; gap: 12px; align-items: baseline;
+  background: var(--carta); border-radius: var(--raggio); padding: 13px 16px;
+}
+.scheda .fatti dt { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+.scheda .fatti dd { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.scheda .fatti dd a { color: inherit; text-underline-offset: 3px; }
+.scheda .kw { margin-top: 14px; }
+.scheda .azioni { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.scheda .azioni .bott { min-height: 44px; display: inline-flex; align-items: center; border-radius: 999px; text-decoration: none; }
+.scheda .azioni .bott[hidden] { display: none; }
+.scheda-locandina { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 24px; border-radius: var(--raggio); }
+/* Il bottone verso la fonte: il gesto principale della pagina evento. */
+.scheda .azioni .fonte { flex: 1 0 100%; justify-content: center; min-height: 54px; font-size: 18px; }
+
+/* Due settimane di eventi (7/12/2026): i giorni oltre i primi sette aspettano il bottone. */
+#app section.giorno.oltre { display: none; }
+.altri-giorni { text-align: center; margin: 28px 0; }
+
+/* ---------------------------------------------------------------- pagine di stagione */
+.tabs.speciali { margin-top: 14px; }
+.tabs.speciali .tab { border-color: var(--acc); }
+.speciale h1 { font-size: clamp(44px, 12.5vw, 96px); }
+.spec-quando { margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.spec-nota { margin-top: 6px; font-size: 14px; color: var(--mut); line-height: 1.4; }
+.speciale a.chip { scroll-margin-top: 10px; }
+
+/* ================================================================ idee del 10/12/2026
+   Icone delle zone, «nuovo», Adesso e tra poco, vista a orari, Scorri, immagine dei salvati, meteo,
+   calendario del mese, Capodanno a confronto, serate fisse, numeri, calendari, locandine, widget,
+   testo grande e alto contrasto. Animazioni piccole, spente con «riduci movimento». */
+
+/* zone con l'icona: città, pianura, montagne, fiume */
+.zona[data-z]::before { content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin: -.2em .35em 0 -.1em;
+  vertical-align: middle; background: currentColor; -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.zona[data-z="Centro"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21V10l4-3v14M8 21V5l5-3v19M13 21V9h5v12M18 21v-8h3v8M2 21h20'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21V10l4-3v14M8 21V5l5-3v19M13 21V9h5v12M18 21v-8h3v8M2 21h20'/%3E%3C/svg%3E"); }
+.zona[data-z="Bassa"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='17' cy='7' r='3'/%3E%3Cpath d='M2 14c4-2 8-2 12 0s6 2 8 1M2 19c4-2 8-2 12 0s6 2 8 1'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='17' cy='7' r='3'/%3E%3Cpath d='M2 14c4-2 8-2 12 0s6 2 8 1M2 19c4-2 8-2 12 0s6 2 8 1'/%3E%3C/svg%3E"); }
+.zona[data-z="Valli"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20 8.5 8l4 7 3-4.5L22 20z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20 8.5 8l4 7 3-4.5L22 20z'/%3E%3C/svg%3E"); }
+.zona[data-z="Isola"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7c3 2 7 2 10 0s7-2 10 0M2 18c3-2 7-2 10 0s7 2 10 0'/%3E%3Cellipse cx='12' cy='12.5' rx='5' ry='2.2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7c3 2 7 2 10 0s7-2 10 0M2 18c3-2 7-2 10 0s7 2 10 0'/%3E%3Cellipse cx='12' cy='12.5' rx='5' ry='2.2'/%3E%3C/svg%3E"); }
+
+/* nuovo dall'ultima visita */
+.nuovo { display: inline-block; margin-left: 8px; padding: 2px 8px 1px; border-radius: 999px; vertical-align: 2px;
+  background: var(--hot); color: #141110; font: 800 11px/1.3 'Noto Sans', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+#nuovi b { min-width: 22px; height: 22px; border-radius: 999px; background: var(--hot); color: #141110;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; padding: 0 6px; }
+#nuovi.acceso { background: var(--hot); color: #141110; }
+#nuovi.acceso b { background: #141110; color: var(--hot); }
+
+/* Adesso e tra poco */
+.adesso { margin-top: 22px; }
+.adesso h2 { font-family: 'MM Display', Georgia, serif; font-weight: 400; text-transform: uppercase; font-size: 24px; line-height: 1; }
+.ascorri { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 12px -22px 0; padding: 0 22px 4px;
+  scroll-snap-type: x mandatory; scroll-padding: 0 22px; }
+.ascorri::-webkit-scrollbar { display: none; }
+.acarta { flex: none; width: 230px; scroll-snap-align: start; display: grid; gap: 5px; padding: 12px 14px;
+  background: var(--carta); border-radius: var(--raggio); color: var(--fg); text-decoration: none; border: 2px solid transparent;
+  transition: transform .15s, border-color .15s; }
+.acarta:hover { transform: translateY(-2px); border-color: var(--acc); }
+.acarta:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.acarta small { font: 700 13px/1.2 'Noto Sans', sans-serif; color: var(--acc); display: flex; align-items: center; gap: 6px; }
+.acarta.live small { color: var(--hot); }
+.acarta b { font-size: 16px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acarta b i { font-style: normal; }
+.acarta span { font-size: 13px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.punto-live { width: 9px; height: 9px; border-radius: 50%; background: var(--hot); flex: none; animation: battito 1.6s ease-in-out infinite; }
+@keyframes battito { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+@media (max-width: 560px) { .ascorri { margin: 12px -18px 0; padding: 0 18px 4px; scroll-padding: 0 18px; } .acarta { width: 210px; } }
+@media (min-width: 900px) { .ascorri { margin: 12px 0 0; padding: 0 0 4px; scroll-padding: 0; } }
+
+/* la vista a orari (rifatta l'11/12: un giorno solo, quello dei filtri in alto) */
+body.griglia-aperta #app section.giorno[data-d], body.griglia-aperta #altri-giorni, body.griglia-aperta #sempre,
+body.griglia-aperta #vetrine { display: none !important; }
+.griglia { margin-top: 18px; scroll-margin-top: 150px; }
+.gg-titolo { font-family: 'MM Display', Georgia, serif; font-weight: 400; text-transform: uppercase; font-size: clamp(26px, 5vw, 36px); line-height: 1; }
+.gg-titolo small { display: block; margin-top: 6px; font: 600 14px/1.2 'Noto Sans', sans-serif; text-transform: none; color: var(--mut); }
+.gg-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--mut); }
+.gg-legenda span[data-g]::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px;
+  vertical-align: -1px; background: var(--g); }
+.gg-legenda .stima { font-weight: 500; }
+[data-g="notte"] { --g: var(--hot); }
+[data-g="musica"] { --g: var(--acc); }
+[data-g="altro"] { --g: var(--mut); }
+.gg-scorri { --posto: 170px; --ora-l: 120px; position: relative; margin-top: 12px; overflow: auto; max-height: max(380px, calc(100vh - 230px));
+  border-radius: var(--raggio); background: var(--carta); border: 1px solid var(--line); overscroll-behavior: contain; }
+.gg-dentro { position: relative; width: max(100%, calc(var(--posto) + var(--ore) * var(--ora-l))); }
+.gg-riga { display: flex; min-height: 62px; }
+.gg-riga:nth-child(odd):not(.gg-ore) .gg-pista { background-color: color-mix(in srgb, var(--fg) 3%, transparent); }
+.gg-riga.gg-ore { min-height: 34px; position: sticky; top: 0; z-index: 4; background: var(--carta2); border-bottom: 1px solid var(--line); }
+.gg-riga.gg-ore .gg-posto { background: var(--carta2); }
+.gg-posto { position: sticky; left: 0; z-index: 3; flex: none; width: var(--posto); padding: 8px 12px 8px 14px; background: var(--carta);
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; border-right: 1px solid var(--line); min-width: 0; }
+.gg-posto b { font-size: 14px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gg-posto small { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* una riga verticale a ogni ora */
+.gg-pista { position: relative; flex: 1; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / var(--ore)) 100%; }
+.gg-ore .gg-pista span { position: absolute; top: 9px; padding-left: 6px; font: 700 13px/1 'Noto Sans', sans-serif; color: var(--fg); }
+.gg-ev { position: absolute; top: 6px; bottom: 6px; min-width: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 4px 10px 4px 12px; border-radius: 10px; background: var(--carta2); color: var(--fg); text-decoration: none; overflow: hidden;
+  border: 1px solid var(--line); border-left: 5px solid var(--g); box-shadow: 0 2px 6px -3px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+.gg-ev.stima { border-style: dashed; border-left-style: solid; }
+.gg-ev:hover { transform: translateY(-1px); box-shadow: 0 6px 14px -6px rgba(0,0,0,.45); z-index: 2; }
+.gg-ev:focus-visible { outline: 3px solid var(--hot); outline-offset: 1px; z-index: 2; }
+/* il nome resta leggibile anche quando la barra comincia sotto la colonna dei posti */
+.gg-t { position: sticky; left: calc(var(--posto) + 8px); display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.gg-ev b { font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gg-ev b i { font-style: normal; }
+.gg-ev small { font-size: 12px; font-weight: 600; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* adesso: una linea su tutta l'altezza della griglia */
+.gg-adesso { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--hot); z-index: 5; pointer-events: none; }
+.gg-adesso span { position: sticky; top: 8px; display: inline-block; margin-left: 4px; padding: 3px 6px 2px; border-radius: 6px; background: var(--hot);
+  color: #141110; font: 800 10px/1 'Noto Sans', sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+.gg-senza { margin-top: 12px; font-size: 14px; line-height: 1.6; }
+.gg-senza a { color: var(--fg); }
+@media (max-width: 560px) {
+  .gg-scorri { --posto: 112px; --ora-l: 96px; margin-left: -18px; margin-right: -18px; border-radius: 0; border-left: 0; border-right: 0;
+    max-height: calc(100dvh - 200px); }
+  .gg-posto { padding: 6px 8px 6px 10px; }
+  .gg-posto b { font-size: 13px; }
+  .gg-riga { min-height: 58px; }
+}
+/* le porte sotto il titolo: calendario del mese, numeri */
+.tabs.porte { margin-top: 12px; }
+.tab.porta { display: inline-flex; align-items: center; gap: 7px; }
+.tab.porta svg { width: 16px; height: 16px; flex: none; }
+
+/* il meteo sui giorni */
+.giorno h2 .meteo { margin-left: 12px; vertical-align: middle; font: 700 15px/1 'Noto Sans', sans-serif; color: var(--mut);
+  text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.meteo-nota { margin-top: 10px; }
+.meteo-giorno { margin-top: 12px; font-size: 15px; font-weight: 600; }
+.meteo-giorno small { color: var(--mut); font-weight: 500; }
+
+/* bottoni nuovi accanto a Filtri */
+#scorri, #immagine { gap: 6px; }
+#immagine { background: var(--acc); color: var(--on-acc); }
+
+/* Scorri */
+dialog.scorri-dlg { margin: auto; width: min(460px, 100vw); max-width: 100vw; height: min(820px, 100dvh); max-height: 100dvh; border: 0;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--fg); border-radius: 22px;
+  display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+dialog.scorri-dlg:not([open]) { display: none; }
+dialog.scorri-dlg::backdrop { background: rgba(0,0,0,.6); }
+@media (max-width: 560px) { dialog.scorri-dlg { border-radius: 0; width: 100vw; height: 100dvh; } }
+.sc-testa { display: flex; justify-content: space-between; align-items: center; font: 700 14px 'Noto Sans', sans-serif; color: var(--mut); }
+.sc-carta { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--carta); border-radius: 20px; overflow: hidden;
+  touch-action: pan-y; user-select: none; cursor: grab; border: 3px solid transparent; transition: border-color .12s; }
+.sc-carta[data-verso="si"] { border-color: var(--acc); }
+.sc-carta[data-verso="no"] { border-color: var(--hot); }
+.sc-img { flex: 1; min-height: 0; width: 100%; object-fit: cover; pointer-events: none; }
+.sc-icona { flex: 1; min-height: 120px; display: grid; place-items: center; font-size: 96px; background: var(--carta2); }
+.sc-testo { padding: 16px 18px 18px; display: grid; gap: 8px; }
+.sc-testo small { font: 800 14px 'Noto Sans', sans-serif; color: var(--acc); text-transform: uppercase; letter-spacing: .05em; }
+.sc-testo h2 { font-family: 'MM Display', Georgia, serif; font-weight: 400; font-size: clamp(28px, 7vw, 38px); line-height: 1.05; text-transform: uppercase; }
+.sc-testo p { font-size: 15px; color: var(--mut); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sc-testo .prezzo { justify-self: start; border-radius: 999px; font-size: 16px; padding: 5px 12px 3px; min-width: 0; }
+.sc-azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sc-azioni .bott { min-height: 54px; font-size: 17px; }
+.sc-aiuto { text-align: center; font-size: 12px; color: var(--mut); }
+.sc-fine { margin: auto; text-align: center; display: grid; gap: 14px; }
+.sc-fine h2 { font-family: 'MM Display', Georgia, serif; font-weight: 400; font-size: 48px; text-transform: uppercase; }
+.sc-fine .azioni { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* immagine dei salvati */
+dialog.immagine-dlg .pannello-corpo img { display: block; width: min(100%, 300px); height: auto; margin: 0 auto; border-radius: 12px; }
+dialog.immagine-dlg .pannello-corpo .minuto { text-align: center; margin-top: 12px; }
+
+/* l'avviso che compare in basso */
+.avviso-volante { position: fixed; z-index: 60; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 140%);
+  max-width: min(440px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 14px; background: var(--fg); color: var(--bg);
+  font: 600 14px/1.35 'Noto Sans', sans-serif; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); transition: transform .25s; }
+.avviso-volante.su { transform: translate(-50%, 0); }
+
+/* il mese a calendario */
+.cal-mese { margin-top: 18px; max-width: 620px; }
+.cal-testa, .cal-griglia { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-griglia { grid-auto-rows: 72px; }
+.cal-testa span { font: 800 12px/1 'Noto Sans', sans-serif; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; text-align: center; padding-bottom: 6px; }
+.cal-g { position: relative; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 6px 7px; border-radius: 12px; background: var(--carta); color: var(--fg); text-decoration: none; border: 2px solid transparent; }
+a.cal-g:hover { border-color: var(--acc); }
+a.cal-g:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.cal-g b { font: 800 16px/1 'Noto Sans', sans-serif; }
+.cal-g small { font: 700 12px/1 'Noto Sans', sans-serif; color: var(--acc); }
+.cal-g i { position: absolute; top: 5px; right: 6px; font-style: normal; font-size: 13px; }
+.cal-g.senza { opacity: .45; }
+.cal-g.passato { opacity: .55; }
+.cal-g.oggi { border-color: var(--acc); }
+@media (max-width: 560px) { .cal-griglia { grid-auto-rows: 54px; gap: 4px; } .cal-g { padding: 4px 5px; border-radius: 9px; } .cal-g i { font-size: 11px; top: 3px; right: 3px; } .cal-g b { font-size: 14px; } }
+
+/* Capodanno a confronto */
+.tabella-scorre { margin-top: 14px; overflow-x: auto; }
+table.confronto { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 15px; }
+table.confronto thead th { text-align: left; font: 800 12px 'Noto Sans', sans-serif; color: var(--mut); text-transform: uppercase;
+  letter-spacing: .06em; padding: 0 12px; }
+table.confronto tbody th, table.confronto td { background: var(--carta); padding: 12px; text-align: left; vertical-align: top; line-height: 1.3; }
+table.confronto tbody th { font-weight: 700; border-radius: 12px 0 0 12px; }
+table.confronto td:last-child { border-radius: 0 12px 12px 0; color: var(--mut); }
+table.confronto a { color: var(--fg); }
+table.confronto th i { font-style: normal; }
+table.confronto .prezzo { display: inline-block; min-width: 0; font-size: 15px; padding: 4px 10px 2px; border-radius: 999px; white-space: nowrap; }
+.muta { color: var(--mut); }
+@media (max-width: 700px) {
+  table.confronto thead { display: none; }
+  table.confronto, table.confronto tbody, table.confronto tr { display: block; }
+  table.confronto tr { margin-bottom: 10px; background: var(--carta); border-radius: 14px; padding: 12px 14px; display: grid;
+    grid-template-columns: 1fr auto; gap: 6px 10px; }
+  table.confronto tbody th, table.confronto td { background: none; padding: 0; border-radius: 0 !important; }
+  table.confronto tbody th { grid-column: 1 / -1; font-size: 17px; }
+  table.confronto td[data-label="Prezzo"] { grid-column: 2; grid-row: 2; }
+  table.confronto td[data-label="Dove"] { grid-column: 1; grid-row: 2; color: var(--mut); }
+  table.confronto td[data-label="Ora"]::before { content: "Ore "; color: var(--mut); }
+  table.confronto td[data-label="Cosa c'è"] { grid-column: 1 / -1; font-size: 14px; }
+}
+
+/* serate fisse */
+ul.lista.fisse > li.fissa { grid-template-columns: 1fr; grid-template-areas: "corpo"; }
+.fissa-meta { margin-top: 6px; font-size: 13px; color: var(--mut); }
+.prossima { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--acc); text-decoration: none; }
+a.prossima:hover { text-decoration: underline; }
+
+/* Bergamo in numeri */
+.cifre { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 22px; }
+.cifra { background: var(--carta); border-radius: var(--raggio); padding: 14px 16px; display: grid; gap: 4px; }
+.cifra b { font-family: 'MM Display', Georgia, serif; font-weight: 400; font-size: 38px; line-height: 1; color: var(--acc); }
+.cifra span { font-size: 13px; color: var(--mut); font-weight: 600; }
+.numeri-nota { margin-top: 8px; font-size: 14px; color: var(--mut); }
+ul.barre { list-style: none; margin-top: 14px; display: grid; gap: 6px; max-width: 720px; }
+ul.barre li { display: grid; grid-template-columns: minmax(110px, 34%) 1fr 52px; gap: 10px; align-items: center; font-size: 14px; }
+.b-et { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.b-et a { color: var(--fg); }
+.b-barra { height: 14px; }
+.b-barra span { display: block; height: 100%; background: var(--acc); border-radius: 0 4px 4px 0; }
+ul.barre b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* calendari da abbonare */
+ul.calendari { list-style: none; margin-top: 14px; display: grid; gap: 8px; }
+ul.calendari li { background: var(--carta); border-radius: var(--raggio); padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center; justify-content: space-between; scroll-margin-top: 20px; }
+ul.calendari li:target { outline: 3px solid var(--acc); }
+.cal-nome { display: grid; gap: 3px; }
+.cal-nome small { color: var(--mut); font-size: 13px; }
+.cal-nome small a { color: var(--mut); }
+.cal-azioni { display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-azioni .bott { font-size: 13px; padding: 7px 12px 6px; text-decoration: none; }
+.tab.cal-abbona { border-color: var(--acc); }
+
+/* il muro delle locandine */
+.muro { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.muro .vcarta { width: auto; }
+@media (min-width: 900px) { .muro { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+
+/* widget per i locali */
+.widget-fai { display: grid; gap: 8px; max-width: 560px; }
+.widget-fai select, .widget-fai textarea { font: inherit; font-size: 15px; color: var(--fg); background: var(--carta); border: 2px solid var(--line);
+  border-radius: 12px; padding: 10px 12px; width: 100%; }
+.widget-fai textarea { font-family: ui-monospace, monospace; font-size: 13px; }
+.widget-fai label { margin-top: 10px; }
+
+/* pagina evento: Portami lì, Segnala, Componi la serata */
+.scheda .azioni .portami { text-decoration: none; }
+.segnala { margin-top: 18px; font-size: 14px; }
+.segnala a { color: var(--mut); }
+.serata h3 { margin-top: 18px; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
+.serata .km { display: inline-block; margin-right: 6px; padding: 2px 8px 1px; border-radius: 999px;
+  background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--fg); font-size: 12px; font-weight: 700; }
+
+/* il piede: le pagine nuove e l'aspetto */
+.piede-link a, .aspetto .link { white-space: nowrap; }
+.aspetto .link[aria-pressed="true"] { color: var(--acc); text-decoration: underline; }
+
+/* testo più grande e alto contrasto (scelti dal piede, eb_aspetto) */
+html.testo-grande { font-size: 118%; }
+html.testo-grande body { font-size: 118%; }
+html.testo-grande .nome, html.testo-grande ul.lista:not(.cine-lista) > li .nome { font-size: 21px; }
+html.testo-grande .dove, html.testo-grande ul.lista:not(.cine-lista) > li .dove { font-size: 17px; }
+html.testo-grande .gesto { font-size: 15px; }
+html.contrasto { --mut: color-mix(in srgb, var(--fg) 82%, var(--bg)); --line: color-mix(in srgb, var(--fg) 45%, var(--bg)); }
+html.contrasto ul.lista:not(.cine-lista) > li:not(.film), html.contrasto .acarta, html.contrasto .vcarta { border-color: var(--line); }
+html.contrasto .prezzo.nd { opacity: 1; }
+html.contrasto a { text-underline-offset: 3px; }
+
+/* piccole animazioni */
+.gesto[data-gesto="salva"][aria-pressed="true"] { animation: stella .35s ease-out; }
+@keyframes stella { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+#app section.giorno[data-d] { animation: entra .25s ease-out both; }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gesto[data-gesto="salva"][aria-pressed="true"], #app section.giorno[data-d], .punto-live { animation: none; }
+  .acarta, .gg-ev, .avviso-volante, .sc-carta { transition: none; }
+}
+@media (max-width: 560px) { .vista .vi { display: none; } .vista button { padding: 8px 9px 7px; } }
+
+/* le file che scorrono di lato tagliano ciò che esce: spazio sopra e sotto per il sollevamento al passaggio
+   del mouse (e per il bordo del fuoco), ripreso fuori con il margine così niente si sposta */
+.vscorri, .ascorri { padding-top: 6px !important; padding-bottom: 10px !important; margin-top: 6px !important; margin-bottom: -6px; }
+.tessere, .quando-riga { padding-top: 5px !important; padding-bottom: 6px !important; margin-top: -5px; margin-bottom: -6px; }
+/* durata stimata: il tratteggio si deve vedere (prima era del colore della linea, quasi invisibile) */
+.gg-ev.stima { border: 2px dashed var(--mut); border-left: 5px solid var(--g); }
+.gg-legenda .stima::before { content: ""; display: inline-block; width: 22px; height: 12px; margin-right: 6px; vertical-align: -1px;
+  border: 2px dashed var(--mut); border-radius: 3px; }
+
+/* il selettore di lingua, in alto a destra su ogni pagina */
+.lingua { position: absolute; top: 10px; right: max(12px, calc((100vw - 1200px) / 2)); z-index: 30; display: flex; gap: 2px;
+  padding: 3px; border-radius: 999px; background: var(--carta); border: 1px solid var(--line); font: 700 12px/1 'Noto Sans', sans-serif; }
+.lingua a { padding: 6px 9px 5px; border-radius: 999px; color: var(--mut); text-decoration: none; letter-spacing: .06em; min-width: 32px; text-align: center; }
+.lingua a:hover { color: var(--fg); }
+.lingua a.sel { background: var(--fg); color: var(--bg); }
+@media print { .lingua { display: none; } }
+/* dentro la riga del marchio: in fila col bottone Profilo, stessa altezza */
+.marchio .lingua { position: static; margin-left: auto; align-self: center; }
+.marchio .apri-profilo + .lingua { margin-left: 0; }
+.marchio .lingua a { padding: 6px 9px 5px; }
+/* selettore di lingua: stessa famiglia del bottone Profilo (pillola, 13px, bordo 2px) */
+.lingua { border: 2px solid transparent; padding: 2px; font-size: 13px; line-height: 1.2; }
+.lingua a { padding: 5px 10px 4px; letter-spacing: .04em; }
+/* sul telefono la riga è stretta: solo la lingua verso cui passare, come un bottone */
+@media (max-width: 560px) {
+  .lingua { padding: 0; background: none; border: 0; }
+  .lingua a.sel { display: none; }
+  .lingua a:not(.sel) { background: var(--carta); color: var(--fg); padding: 7px 12px 6px; border: 2px solid transparent; }
+  .marchio { gap: 8px; }
+  .marchio .apri-profilo + .lingua { margin-left: 0; }
+}
+
+/* Niente lampo al caricamento: sulle pagine che app.js ridisegna (home, vetrine, giorni) la parte sotto la
+   testata aspetta che sia pronta. Senza JavaScript (niente html.js) si vede subito; se app.js non arriva,
+   dopo 2,5 secondi si scopre lo stesso. */
+html.js main#app:is([data-quando], [data-giorno]):not(.disegnato) > :not(header):not(.testata):not(.caricamento) {
+  visibility: hidden; animation: eb-scopri 0s 8s forwards; }
+@keyframes eb-scopri { to { visibility: visible; } }
+/* legenda degli orari: tutte le voci sulla stessa linea (il tratteggio aveva 4 px di bordo in più) */
+.gg-legenda span { display: inline-flex; align-items: center; }
+.gg-legenda span::before { box-sizing: border-box; vertical-align: 0 !important; }
+.gg-legenda .stima::before { height: 12px; width: 20px; border-width: 1.5px; }
+
+/* ---------- Bergamo in numeri (rifatta il 10/12/2026: sei forme diverse) ---------- */
+.numeri { --vuoto: color-mix(in srgb, var(--fg) 9%, var(--bg)); }
+.numeri .numeri-blocco { margin-top: 40px; padding: 22px 22px 18px; border-radius: var(--raggio); background: var(--carta); }
+.numeri .numeri-blocco h2 { font-family: 'MM Display', Georgia, serif; font-weight: 400; text-transform: uppercase; font-size: clamp(24px, 4.4vw, 34px); line-height: 1.05; }
+.numeri .numeri-nota { margin-top: 8px; max-width: 70ch; color: var(--mut); font-size: 15px; line-height: 1.45; }
+.n-t { font: 600 10px 'Noto Sans', sans-serif; fill: var(--mut); }
+/* la tinta sequenziale: --acc mescolato al fondo, --k = quanto */
+.n-cal rect, .n-ore rect, .n-leg i { fill: color-mix(in oklab, var(--acc) var(--k), var(--vuoto)); background: color-mix(in oklab, var(--acc) var(--k), var(--vuoto)); }
+.n-scorri { margin-top: 16px; overflow-x: auto; scrollbar-width: thin; }
+.n-cal { display: block; max-width: none; }
+.n-ore { display: block; width: 100%; min-width: 360px; max-width: 760px; height: auto; }
+.numeri [data-tip] { cursor: pointer; transition: opacity .12s; }
+.numeri rect.n-su, .numeri circle.n-su { stroke: var(--fg); stroke-width: 2px; paint-order: stroke; }
+.n-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--mut); }
+.n-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.n-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+/* piccoli multipli */
+.n-multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+.n-mini { padding: 12px 12px 10px; border-radius: 12px; background: var(--bg); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.n-mini p { font-weight: 700; font-size: 14px; line-height: 1.25; min-width: 0; }
+.n-mini p i { font-style: normal; margin-right: 5px; }
+.n-mini p a { color: var(--fg); }
+.n-mini > b { font: 400 24px/1 'MM Display', Georgia, serif; }
+.n-mini svg { grid-column: 1 / -1; width: 100%; height: 48px; margin-top: 8px; }
+.n-mini svg rect { fill: color-mix(in oklab, var(--acc) 55%, var(--vuoto)); }
+.n-mini svg rect.picco { fill: var(--acc); }
+.n-mini small { grid-column: 1 / -1; font-size: 11px; color: var(--mut); }
+/* mappa a punti */
+.n-mappa-box { margin-top: 14px; border-radius: 12px; background: var(--bg); padding: 8px; }
+.n-mappa { display: block; width: 100%; height: auto; max-height: 72vh; }
+.n-mappa circle { fill: color-mix(in srgb, var(--acc) 55%, transparent); stroke: var(--bg); stroke-width: 1.5px; }
+.n-mappa circle.n-su { fill: var(--acc); stroke: var(--fg); }
+.n-com { font: 800 13px 'Noto Sans', sans-serif; fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; pointer-events: none; }
+/* prezzo: una barra 100% e colonne di puntini */
+.n-barra { display: flex; gap: 3px; margin-top: 16px; height: 64px; border-radius: 12px; overflow: hidden; }
+.n-barra span { min-width: 0; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.n-barra b { font: 400 22px/1 'MM Display', Georgia, serif; }
+.n-barra small { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-p-gratis { background: var(--acc); color: var(--on-acc); }
+.n-p-paga { background: var(--hot); color: #141110; }
+.n-p-nd { background: var(--vuoto); color: var(--fg); }
+.n-colonne { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; overflow-x: auto; padding-bottom: 4px; }
+.n-col { flex: 1 0 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.n-pun { display: grid; grid-template-columns: repeat(6, 7px); gap: 3px; direction: rtl; align-content: end; transform: scaleY(-1); }
+.n-pun i { width: 7px; height: 7px; border-radius: 50%; background: var(--hot); }
+.n-col b { font: 400 18px/1 'MM Display', Georgia, serif; margin-top: 4px; }
+.n-col small { font-size: 11px; font-weight: 600; color: var(--mut); white-space: nowrap; }
+.n-col.n-su .n-pun i { background: var(--fg); }
+/* classifica */
+.n-class { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+.n-class li { display: grid; grid-template-columns: 28px minmax(0, 1.2fr) 2fr 44px; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 8px; }
+.n-class li.n-su { background: var(--bg); }
+.n-pos { font: 400 18px/1 'MM Display', Georgia, serif; color: var(--mut); text-align: right; }
+.n-nome { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-nome a { color: var(--fg); }
+.n-bar { height: 12px; border-radius: 6px; background: var(--vuoto); overflow: hidden; }
+.n-bar span { display: block; height: 100%; border-radius: 6px; background: var(--acc); }
+.n-class b { font: 400 18px/1 'MM Display', Georgia, serif; text-align: right; }
+@media (max-width: 560px) {
+  .numeri .numeri-blocco { padding: 18px 14px 14px; margin-left: -6px; margin-right: -6px; }
+  .n-class li { grid-template-columns: 22px minmax(0, 1fr) 70px 34px; gap: 8px; }
+  .n-barra small { display: none; }
+}
+/* tabella dei numeri */
+.n-dati { margin-top: 14px; font-size: 14px; }
+.n-dati summary { cursor: pointer; font-weight: 700; color: var(--mut); }
+.n-tab { overflow-x: auto; margin-top: 8px; }
+.n-dati table { border-collapse: collapse; font-size: 13px; }
+.n-dati th, .n-dati td { padding: 4px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+/* il suggerimento */
+.n-tip { position: fixed; z-index: 90; pointer-events: none; max-width: 260px; padding: 7px 10px; border-radius: 8px;
+  background: var(--fg); color: var(--bg); font: 700 13px/1.3 'Noto Sans', sans-serif; box-shadow: 0 6px 18px -6px rgba(0,0,0,.5); }
+.n-cal { width: 100%; max-width: 620px; min-width: 300px; height: auto; }
+.n-ore .n-t { font-size: 8px; }
+.n-cal .n-t { font-size: 9px; }
+.n-mappa-box { max-width: 760px; }
+@media (max-width: 560px) { .n-multi { grid-template-columns: 1fr 1fr; gap: 8px; } .n-mini { padding: 10px 9px 8px; } .n-mini > b { font-size: 20px; } }
+.n-mappa-viva { height: min(560px, 70vh); border-radius: 10px; overflow: hidden; }
+.n-mappa-box:has(.n-mappa-viva:not([hidden])) { padding: 0; max-width: none; }
+.n-pop .maplibregl-popup-content { background: var(--fg); color: var(--bg); font: 700 13px/1.3 'Noto Sans', sans-serif; padding: 7px 10px; border-radius: 8px; }
+.n-pop .maplibregl-popup-tip { display: none; }
+
+/* ── Schermata di caricamento (statico.py, CARICAMENTO): scheletri delle schede sotto la testata,
+   finché app.js non ha disegnato. Sta sopra la pagina statica nascosta (position:absolute senza top =
+   resta dov'è nel flusso), e se app.js non arriva si toglie da sola dopo 8 s insieme al resto. ── */
+main#app { position: relative; }
+.caricamento { display: none; }
+html.js main#app:not(.disegnato) > .caricamento {
+  display: block; position: absolute; left: 22px; right: 22px; z-index: 5; padding: 8px 0 40px;
+  min-height: 70vh; animation: eb-via 0s 8s forwards; }
+@keyframes eb-via { to { visibility: hidden; } }
+.car-testo { display: flex; align-items: center; gap: 10px; margin: 6px 0 18px; font-size: .95rem; color: var(--mut); }
+.car-punto { width: 12px; height: 12px; border-radius: 50%; background: var(--acc); animation: car-pulsa 1s ease-in-out infinite; }
+@keyframes car-pulsa { 50% { transform: scale(.55); opacity: .5; } }
+.car-barra { display: flex; gap: 8px; margin-bottom: 26px; }
+.car-barra i { height: 40px; flex: 0 0 84px; border-radius: 999px; }
+.car-barra i:first-child { flex-basis: 64px; background: color-mix(in srgb, var(--acc) 45%, var(--carta, #2B2825)); }
+.car-titolo { height: 30px; width: 58%; max-width: 360px; border-radius: 8px; margin-bottom: 16px; }
+.car-scheda { position: relative; border-radius: var(--raggio, 16px); background: var(--carta, #2B2825);
+  padding: 18px; margin-bottom: 12px; display: grid; gap: 10px; }
+.car-scheda b { height: 26px; width: 70px; border-radius: 6px; }
+.car-scheda span { height: 16px; border-radius: 6px; width: 82%; }
+.car-scheda span + span { width: 55%; }
+.car-scheda em { position: absolute; right: 18px; top: 18px; width: 58px; height: 26px; border-radius: 999px; }
+.car-barra i:not(:first-child), .car-titolo, .car-scheda b, .car-scheda span, .car-scheda em {
+  display: block; background: linear-gradient(90deg, var(--carta2, #36322E) 0%, color-mix(in srgb, var(--carta2, #36322E) 70%, var(--fg)) 50%, var(--carta2, #36322E) 100%);
+  background-size: 200% 100%; animation: car-luce 1.3s linear infinite; }
+.car-titolo { background-color: var(--carta2, #36322E); }
+@keyframes car-luce { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (max-width: 640px) { html.js main#app:not(.disegnato) > .caricamento { left: 18px; right: 18px; } }
+.car-barra { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .car-punto, .car-barra i, .car-titolo, .car-scheda * { animation: none !important; } }
+
+/* ── Riga del marchio sui telefoni stretti (sotto i 420 px): EVENTIBERGAMO + Profilo + lingua non ci
+   stavano e la pagina si allargava oltre lo schermo (fino a 387 px su un 320/360/375), sballando
+   mappa e Scorri. Il marchio si stringe con lo schermo e, al limite, si accorcia; il resto non esce. ── */
+@media (max-width: 420px) {
+  .marchio > a { min-width: 0; flex: 0 1 auto; }
+  .marchio b { font-size: clamp(15px, calc(15px + (100vw - 320px) * .07), 20px);
+    letter-spacing: clamp(1px, calc((100vw - 320px) * .07), 6px); white-space: nowrap; overflow: hidden; min-width: 0; }
+  .marchio .apri-profilo, .marchio .lingua { flex: none; }
+}
+/* Rete di sicurezza: niente allarga la pagina oltre lo schermo (clip non crea uno scorrimento, quindi
+   gli elementi «sticky» restano sticky). */
+html, body { overflow-x: clip; }
+
+/* Lo sfondo della mappa che sta ancora arrivando (app.js, togliVelo): un'etichetta in basso a sinistra. */
+.mappa-sfondo { position: absolute; left: 10px; bottom: 34px; z-index: 3; margin: 0; display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; border-radius: 999px; background: var(--carta, #2B2825); color: var(--fg); font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25); pointer-events: none; }
+.mappa-sfondo span { width: 9px; height: 9px; border-radius: 50%; background: var(--acc); animation: car-pulsa 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mappa-sfondo span { animation: none; } }
+
+/* ================================================================ cinema allineato al resto (13/12/2026)
+   Ale: «deve essere tutto allineato». /cinema/, le settimane e le pagine sala prendono i pezzi
+   della home: pannello dei filtri su carta, pillole (.pill) al posto dei bottoni quadrati, campi
+   arrotondati come la ricerca, film in schede come gli eventi. Le classi del markup non cambiano:
+   cinema.js continua a leggere gli stessi data-*. */
+.filtri-cinema {
+  margin-top: 22px; padding: 18px 18px 16px; gap: 18px 26px;
+  background: var(--carta); border-radius: var(--raggio);
+}
+.filtri-cinema .filtro { border-top: 0; padding-top: 0; }
+.filtri-cinema .filtro-tit { font-size: 14px; }
+.filtri-cinema .filtro-tit b { font-size: 15px; margin-bottom: 2px; }
+.filtri-cinema .chips, .filtri-cinema .kw-filtro { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.filtri-cinema .chip, .filtri-cinema .kw-filtro button {
+  flex: none; font: inherit; font-weight: 700; font-size: 15px; line-height: 1.2; cursor: pointer;
+  color: var(--fg); background: var(--carta2); border: 2px solid transparent; border-radius: 999px;
+  padding: 8px 15px 7px; letter-spacing: 0; text-transform: none; white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.filtri-cinema .chip i { font-size: 16px; margin-right: 6px; color: inherit; }
+.filtri-cinema .chip:hover, .filtri-cinema .kw-filtro button:hover { border-color: var(--line); }
+.filtri-cinema .chip.sel, .filtri-cinema .chip[aria-pressed="true"],
+.filtri-cinema .kw-filtro button.sel, .filtri-cinema .kw-filtro button[aria-pressed="true"] {
+  background: var(--acc); border-color: var(--acc); color: var(--on-acc);
+}
+.filtri-cinema .kw-filtro button small { font-weight: 500; opacity: .75; margin-left: 3px; }
+.filtri-cinema .campo {
+  margin-top: 10px; border-radius: 999px; background: var(--carta2); border: 2px solid transparent;
+  padding: 11px 18px; font-size: 16px;
+}
+.filtri-cinema .campo:hover { border-color: var(--line); }
+.filtri-cinema .campo:focus { border-color: var(--acc); outline: none; }
+.filtri-cinema select.campo { appearance: none; -webkit-appearance: none; padding-right: 42px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(135deg, var(--mut) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 52%, calc(100% - 16px) 52%; background-size: 6px 6px; background-repeat: no-repeat; }
+.filtri-cinema .filtro-kw { border-left: 0; padding: 0; font-size: 15px; }
+.filtri-cinema .filtri-nota { font-size: 14px; }
+
+/* le settimane: sotto il titolo, pillole come i rimandi della home */
+header .tabs.settimane { margin-top: 16px; }
+
+/* i film: una scheda per film, come gli eventi */
+ul.lista.cinema { gap: 14px; margin-top: 18px; }
+ul.lista.cinema > li.film {
+  display: flex; gap: 14px; padding: 16px 18px; border: 1px solid transparent;
+  background: var(--carta); border-radius: var(--raggio);
+}
+ul.lista.cinema > li.film:hover { border-color: var(--line); }
+ul.lista.cinema li.film .corpo { flex: 1; min-width: 0; }
+ul.lista.cinema li.film .nome { font-size: 20px; line-height: 1.25; }
+ul.lista.cinema li.film .nome i { background: var(--carta2); }
+ul.lista.cinema li.film .dove { margin-top: 6px; color: var(--mut); font-size: 14px; line-height: 1.4; }
+ul.lista.cinema ul.sale { gap: 0; margin-top: 12px; }
+ul.lista.cinema ul.sale li { padding: 9px 0 8px; border-top: 1px solid var(--line); font-size: 15px; gap: 4px 10px; }
+ul.lista.cinema ul.sale .sala a { color: var(--fg); }
+ul.lista.cinema ul.sale .sala a:hover { color: var(--acc); text-decoration: none; }
+ul.lista.cinema ul.sale b { font-weight: 600; color: var(--mut); white-space: normal; }
+ul.lista.cinema .conta {
+  width: 58px; border: 0; border-radius: 12px; background: var(--carta2); color: var(--mut); padding: 9px 4px 7px;
+}
+ul.lista.cinema .conta b { color: var(--acc); }
+@media (max-width: 560px) {
+  ul.lista.cinema > li.film { padding: 15px 16px; }
+  ul.lista.cinema li.film .nome { font-size: 18px; }
+  ul.lista.cinema ul.sale .sala { flex: 1 0 100%; }
+  ul.lista.cinema .conta { width: 48px; }
+}
+
+/* pagina sala: i giorni in pillole sopra la programmazione, gli orari in pillole sulla scheda */
+.giorni-sala { margin-top: 20px; }
+.ore-film { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ore-film span { background: var(--carta2); border-radius: 999px; padding: 4px 10px 3px; font-weight: 700;
+  font-size: 14px; font-variant-numeric: tabular-nums; }
+.filtri.filtri-cinema:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 26px; }
+@media (max-width: 560px) { .filtri.filtri-cinema:not([hidden]) { grid-template-columns: 1fr; gap: 18px; } }
+ul.lista.cinema ul.sale li { flex-direction: column; align-items: flex-start; gap: 2px; }
+ul.lista.cinema ul.sale .sala { flex: none; width: 100%; }
+.giorni-sala { flex-wrap: wrap; overflow: visible; }
+
+/* ================================================================ Milano Mostre (13/12/2026)
+   Lo stile di Milano Mostre sopra la struttura di eventibergamo: crema, blu cobalto, un arancio
+   vermiglio solo per l'urgenza (chiude oggi, chiude domani), serif di display per i titoli in
+   minuscolo — niente maiuscolo spaziato, niente bordi neri spessi, niente grana. Sempre chiaro. */
+:root {
+  color-scheme: light;
+  --bg: #F3EFE7; --carta: #FBF9F4; --carta2: #FFFFFF; --line: #E4DED3;
+  --fg: #161514; --mut: #6B655B; --acc: #2B3FD6; --acc-chiaro: #E4E8FC; --hot: #D9480F; --on-acc: #FFFFFF;
+  --grana-op: 0; --raggio: 16px;
+  --serif: 'MM Display', 'Noto Serif', Georgia, serif;
+}
+body { font-family: 'Noto Sans', system-ui, -apple-system, sans-serif; }
+body::before { display: none; }
+::selection { background: var(--acc-chiaro); }
+
+/* marchio: il punto cobalto e il nome in serif, come il logo della guida */
+.punto { background: var(--acc); width: 14px; height: 14px; box-shadow: 0 0 0 4px var(--acc-chiaro); }
+.marchio a { text-decoration: none; color: inherit; display: inline-flex; align-items: center; gap: 12px; }
+.marchio b { font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: 0; text-transform: none; }
+
+/* titoli: serif in minuscolo; il regolare solo dove è grande (le linee sottili sotto i 30px spariscono) */
+h1 { font-family: var(--serif); font-weight: 400; text-transform: none; letter-spacing: -.015em;
+  font-size: clamp(46px, 11vw, 84px); line-height: .98; }
+h1 em { font-style: italic; color: var(--acc); display: inline; }
+h1.lungo { font-size: clamp(34px, 7vw, 56px); line-height: 1.05; }
+header h1 em::before { content: " "; }
+.giorno h2 { font-family: var(--serif); font-weight: 400; text-transform: none; letter-spacing: -.01em;
+  font-size: clamp(30px, 6vw, 42px); line-height: 1.05; }
+.giorno.oggi h2 { color: var(--fg); }
+.giorno h2 a { color: inherit; text-decoration: none; }
+.giorno h2 a:hover { color: var(--acc); }
+.adesso h2, .vetrine h2 { font-family: var(--serif); font-weight: 700; text-transform: none; font-size: 22px; letter-spacing: 0; }
+.oggi-bollo { background: var(--hot); color: #fff; border-radius: 999px; padding: 4px 10px 3px; font: 700 11px/1 'Noto Sans', sans-serif;
+  letter-spacing: .08em; vertical-align: 8px; margin-left: 12px; }
+.sottotitolo { color: var(--mut); font-weight: 400; }
+.sottotitolo, .sommario { font-size: 17px; line-height: 1.5; }
+.occhiello { font: 700 12px/1.2 'Noto Sans', sans-serif; letter-spacing: .16em; color: var(--acc); }
+.occhiello::after { height: 1px; background: var(--line); }
+.occhiello a { color: inherit; }
+.pillola { background: var(--acc-chiaro); color: var(--acc); font: 700 15px/1 'Noto Sans', sans-serif; letter-spacing: 0;
+  border-radius: 999px; padding: 9px 16px 8px; }
+
+/* le porte sotto il titolo e i bottoni: pillole morbide, niente maiuscolo spaziato */
+.tab, .tabs.speciali .tab { font: 600 14px/1 'Noto Sans', sans-serif; letter-spacing: 0; text-transform: none;
+  border: 1px solid var(--line); background: var(--carta); color: var(--fg); padding: 9px 15px; }
+.tabs.speciali .tab { border-color: color-mix(in srgb, var(--acc) 35%, transparent); color: var(--acc); }
+.tab:hover, .tabs.speciali .tab:hover { border-color: var(--acc); color: var(--acc); }
+.bott { text-transform: none; letter-spacing: 0; }
+.bott.pieno { background: var(--acc); border-color: var(--acc); color: #fff; }
+.link:hover { color: var(--acc); }
+.invito { border: 1px solid var(--line); }
+.invito-apri i { color: var(--acc); }
+
+/* la barra fissa e le scelte accese: cobalto */
+.pill.sel, .pill[aria-pressed="true"], .dì.sel { background: var(--acc); border-color: var(--acc); color: #fff; }
+.bott-filtri.acceso { background: var(--acc-chiaro); border-color: var(--acc); color: var(--acc); }
+.tessera.sel { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.tessera.sel em, .tessera.sel span { color: var(--acc); }
+.tessera span { font-weight: 600; }
+
+/* le file in cima */
+.acarta small { color: var(--hot); font-weight: 700; }
+.aperte .acarta small { color: var(--acc); }
+.acarta b { font-weight: 700; }
+.acarta.live { border-color: color-mix(in srgb, var(--hot) 45%, transparent); }
+
+/* le schede: la colonna grande dice fino a quando (o da quando) */
+ul.lista:not(.cine-lista) > li:not(.film) { border: 1px solid var(--line); }
+ul.lista:not(.cine-lista) > li:not(.film):hover { border-color: var(--acc); }
+ul.lista:not(.cine-lista) > li > .ora { font-family: var(--serif); font-weight: 700; font-size: 25px; line-height: 1; color: var(--fg);
+  text-transform: none; letter-spacing: -.01em; }
+ul.lista:not(.cine-lista) > li > .ora small.pre, .ora small.pre { display: block; margin: 0 0 3px; font: 600 11px/1 'Noto Sans', sans-serif;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.stato { font: 700 11px/1 'Noto Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 7px; }
+.stato.urgente { color: var(--hot); }
+.stato.presto { color: #A3540C; }
+.stato.arriva { color: var(--acc); }
+ul.lista:not(.cine-lista) > li .nome { font-size: 18px; font-weight: 700; line-height: 1.3; }
+.nome i { background: none; }
+ul.lista:not(.cine-lista) > li .dove { gap: 8px; }
+.dove a { color: var(--fg); text-decoration: none; font-weight: 600; }
+.dove a:hover { color: var(--acc); text-decoration: underline; }
+.periodo { margin-top: 3px; font-size: 14px; color: var(--mut); }
+.zona, ul.lista:not(.cine-lista) > li .zona { background: none; color: var(--mut); border: 1px solid var(--line);
+  font: 600 11px/1 'Noto Sans', sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px 3px; border-radius: 999px; text-decoration: none; }
+a.zona:hover { color: var(--acc); border-color: var(--acc); }
+.zona[data-z]::before { display: none; }
+.kw span, .kw button { font: 600 12px/1 'Noto Sans', sans-serif; color: var(--acc); background: var(--acc-chiaro);
+  border: 1px solid transparent; border-radius: 999px; padding: 5px 9px 4px; }
+.kw button:hover { color: var(--acc); border-color: var(--acc); }
+.kw button.sel { background: var(--acc); color: #fff; border-color: var(--acc); }
+.tag.kw button { color: var(--fg); background: var(--carta); border: 1px solid var(--line); }
+.tag.kw button.sel { background: var(--acc); color: #fff; border-color: var(--acc); }
+.prezzo, ul.lista:not(.cine-lista) > li > .prezzo { font: 700 13px/1 'Noto Sans', sans-serif; letter-spacing: 0; border: 1px solid var(--acc);
+  color: var(--acc); background: var(--carta2); padding: 6px 10px 5px; }
+.prezzo.pay { background: var(--fg); border-color: var(--fg); color: #fff; }
+.prezzo.norma { border-style: dashed; }
+.prezzo.nd { border-color: var(--line); color: var(--mut); opacity: 1; }
+.nuovo { background: var(--acc); color: #fff; }
+
+/* la pagina di una mostra */
+.scheda .fatti > div { background: var(--carta); border: 1px solid var(--line); }
+.fatti dt { color: var(--mut); }
+.fatti dd .kw { margin-top: 0; }
+.fatti a { color: inherit; }
+.nota-fonte { margin-top: 14px; }
+.anticipo { border-left-color: var(--hot); color: var(--hot); }
+header .azioni { margin-top: 18px; }
+.luoghi-lista .prezzo { white-space: nowrap; }
+.slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.slides img { width: 100%; height: auto; border-radius: 10px; display: block; }
 
 /* piede */
-.piede{margin-top:50px;border-top:2px solid var(--inchiostro);padding:28px 0 40px;background:var(--carta)}
-.piede-griglia{display:grid;gap:26px;grid-template-columns:1fr}
-@media(min-width:760px){.piede-griglia{grid-template-columns:1.6fr 1fr 1fr}}
-.piede strong{display:block;margin-bottom:8px}
-.piede strong.serif{font-size:24px}
-.piede a{display:block;padding:3px 0;text-decoration:none}
-.piede a:hover{color:var(--blu-testo);text-decoration:underline}
-.piede p{margin:0;color:var(--muto);font-size:15px}
-.piede .piccolo{margin-top:22px;font-size:13px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.piede { border-top: 1px solid var(--line); }
+.contatti a { background: var(--acc); color: #fff; font: 700 15px/1 'Noto Sans', sans-serif; letter-spacing: 0; text-transform: none;
+  border-radius: 999px; padding: 11px 18px; }
+.contatti a:hover { background: var(--fg); color: #fff; }
 
-/* icone di categoria */
-.chip i,.m-ico{font-style:normal;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
-.m-ico{display:inline-block;width:1.4em;text-align:center}
-.bott.portami{display:inline-flex;align-items:center;gap:6px}
+/* tour, profilo, pannelli: titoli in serif */
+.tour-box { border-top-color: var(--acc); border-radius: var(--raggio); }
+.tour-luce { border-color: var(--acc); border-radius: 12px; }
+.tour-box h2, dialog.profilo h2, .pannello-testa h2, .sc-carta h2, .sc-fine h2 { font-family: var(--serif); font-weight: 700;
+  text-transform: none; letter-spacing: 0; }
+.tour-box .tour-conta { font: 700 12px 'Noto Sans', sans-serif; letter-spacing: .12em; }
+.testo-lungo h2 { font-family: var(--serif); font-weight: 700; text-transform: none; letter-spacing: 0; }
 
-/* card: icona nel titolo, zona, distanza, barra delle azioni */
-.m-ico{flex:none;font-style:normal;font-size:.8em;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
-.m-zona{display:inline-block;margin-left:8px;font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--blu-testo);border:1.5px solid var(--blu-chiaro);background:var(--blu-chiaro);border-radius:5px;padding:4px 7px 3px;vertical-align:1px}
-.m-km{margin-left:8px;font-weight:400;color:var(--muto)}
-.m-date{margin-bottom:10px}
-.m-riga .ing{margin-left:auto}
-.m-az{position:relative;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:auto -16px 0;border-top:1px solid var(--linea)}
-.m-az button{font:700 14px var(--sans);padding:12px 4px;border:0;background:transparent;color:var(--muto);cursor:pointer}
-.m-az button+button{border-left:1px solid var(--linea)}
-.m-az button:hover,.m-az button[aria-pressed=true]{color:var(--blu-testo)}
-.m-az button[hidden]{display:none}
-.gruppo{grid-column:1/-1;font-size:26px;margin:14px 0 0;padding-bottom:8px;border-bottom:2px solid var(--inchiostro)}
-.gruppo:first-child{margin-top:0}
-.conta b{color:var(--inchiostro);font-size:1.15em}
-/* tessere dei generi */
-.tessere{display:flex;gap:10px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-.tessere::-webkit-scrollbar{display:none}
-.tessera{flex:none;scroll-snap-align:start;width:138px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:11px 12px 10px;border:2px solid var(--linea);border-radius:var(--raggio);background:var(--carta);color:var(--inchiostro);cursor:pointer;font-family:var(--sans)}
-.tessera i{font-style:normal;font-size:26px;line-height:1.1;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
-.tessera b{font:700 14px/1.2 var(--sans);margin-top:4px;white-space:nowrap}
-.tessera span{font:400 13px var(--sans);color:var(--muto)}
-.tessera[aria-pressed=true]{background:var(--blu);border-color:var(--blu);color:var(--scuro-su-blu)}
-.tessera[aria-pressed=true] span{color:var(--scuro-su-blu);opacity:.85}
-/* pillole: filtri, vicino, novità */
-.riga-az{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.riga-az::-webkit-scrollbar{display:none}
-.pill{flex:none;display:inline-flex;align-items:center;gap:7px;font:700 14px var(--sans);padding:9px 15px;border:2px solid var(--inchiostro);border-radius:999px;background:transparent;color:var(--inchiostro);cursor:pointer;white-space:nowrap}
-.pill svg{width:17px;height:17px}
-.pill[aria-pressed=true],.pill[aria-expanded=true]{background:var(--blu);border-color:var(--blu);color:var(--scuro-su-blu)}
-.pannello{margin-top:10px;padding:14px;border:2px solid var(--linea);border-radius:var(--raggio);background:var(--carta)}
-.pannello-az{margin:12px 0 0;font-size:14px}
-/* testata compatta, menu su una riga */
-.testata .largo{flex-wrap:nowrap;padding-top:12px;padding-bottom:10px}
-.logo{font-size:25px;white-space:nowrap}
-.menu::-webkit-scrollbar{display:none}
-.menu a{white-space:nowrap}
-@media(max-width:560px){.testata .largo{flex-direction:column;align-items:flex-start;gap:6px}}
-.link-piede{display:block;margin-top:6px;font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}
-/* il giro di benvenuto */
-#tour{position:fixed;z-index:60;left:12px;right:12px;background:var(--carta);border:2px solid var(--inchiostro);border-top:6px solid var(--blu);border-radius:var(--raggio);padding:16px 18px 14px;box-shadow:0 10px 40px #0004;max-width:460px}
-#tour.tour-basso{bottom:12px;margin:0 auto}
-#tour.tour-centro{top:50%;transform:translateY(-50%);margin:0 auto}
-#tour h2{font-size:26px;margin:2px 0 6px}
-#tour p{margin:0 0 6px;font-size:16px;line-height:1.45}
-#tour .tour-n{font:700 12px var(--sans);letter-spacing:.14em;color:var(--blu-testo)}
-.tour-az{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
-.bott.primario{background:var(--blu);border-color:var(--blu);color:var(--scuro-su-blu)}
-.tour-evid{outline:3px solid var(--blu);outline-offset:5px;border-radius:var(--raggio)}
+/* mappa: la scheda di un luogo */
+.azioni-mappa { display: flex; align-items: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+.scheda-mappa .quando { font: 700 12px/1.2 'Noto Sans', sans-serif; letter-spacing: 0; text-transform: none; }
+.marchio b span { color: var(--acc); }
+.tessera span { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.sommario, .dove, ul.lista:not(.cine-lista) > li .dove { font-weight: 400; }
+ul.lista:not(.cine-lista) > li:not(.film):not(:has(> .ora)) { grid-template-areas: "corpo corpo prezzo"; align-items: center; }

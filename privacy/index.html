@@ -17,69 +17,91 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="geo.region" content="IT-MI">
+<meta name="geo.placename" content="Milano">
 <meta name="theme-color" content="#F3EFE7">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/font/noto-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/font/noto-serif-display-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/stile.css?v=86d57efd75">
+<link rel="stylesheet" href="/stile.css?v=707cdcde07">
+<script>(function(){var h=document.documentElement,K="ms_aspetto",C={g:"testo-grande",c:"contrasto"};h.classList.add("js");
+function leggi(){try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return {}}}
+var a=leggi();for(var k in C)if(a[k])h.classList.add(C[k]);
+function segna(){document.querySelectorAll("[data-aspetto]").forEach(function(b){b.setAttribute("aria-pressed",h.classList.contains(C[b.dataset.aspetto]))})}
+document.addEventListener("DOMContentLoaded",segna);window.msSegnaAspetto=segna;
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-aspetto]");if(!b)return;
+var k=b.dataset.aspetto,on=!h.classList.contains(C[k]);h.classList.toggle(C[k],on);var a=leggi();if(on)a[k]=1;else delete a[k];
+try{if(Object.keys(a).length)localStorage.setItem(K,JSON.stringify(a));else localStorage.removeItem(K)}catch(x){}segna();});})();</script>
 
 <script data-goatcounter="https://milanomostre.goatcounter.com/count" async src="/conta.js?v=185aa0b906"></script>
 </head>
 <body>
-<a class="salta" href="#contenuto">Vai al contenuto</a>
-<header class="testata"><div class="largo">
-  <a class="logo serif" href="/" aria-label="Milano Mostre, pagina iniziale">Milano <b>Mostre</b></a>
-  <nav class="menu" aria-label="Principale"><a href="/">Mostre</a><a href="/in-chiusura/">In chiusura</a><a href="/gratis/">Gratis</a><a href="/luoghi/">Luoghi</a><a href="/guida/">La guida</a></nav>
-</div></header>
-<main id="contenuto">
-<article class="largo scheda testo">
-  <p class="occhiello">Privacy e cookie</p><h1 class="serif">Come trattiamo i tuoi dati</h1>
-  <p><strong>In breve:</strong> non chiediamo nome, email o altri dati per usare il sito, non c'è pubblicità e non usiamo cookie di profilazione.
-  Contiamo le visite senza cookie e le tue scelte (le mostre salvate) restano nel tuo dispositivo.</p>
-  <h2 class="serif">Chi è il titolare</h2>
+  <main class="guscio" id="app">
+    <header>
+      <div class="marchio"><a href="/"><span class="punto"></span><b>Milano <span>Mostre</span></b></a></div>
+      
+      <div class="occhiello"><span>Privacy e cookie</span></div>
+      <h1>Come trattiamo<em>i tuoi dati</em></h1>
+      
+      
+      
+    </header>
+    <article class="testo-lungo">
+  <section><p><strong>In breve:</strong> non chiediamo nome, email o altri dati per usare il sito, non c'è pubblicità e non usiamo cookie di profilazione.
+  Contiamo le visite senza cookie e le tue scelte (profilo, mostre salvate, aspetto) restano nel tuo dispositivo.</p></section>
+  <section><h2>Chi è il titolare</h2>
   <p>Il titolare del trattamento è <strong>Alessandro Benini</strong>, che gestisce Milano Mostre.
   Per qualsiasi richiesta sui tuoi dati scrivi a <a href="mailto:beninialessandro8@gmail.com">beninialessandro8@gmail.com</a>.
-  Non abbiamo un responsabile della protezione dei dati (DPO): per un sito come questo non è obbligatorio.</p>
-  <h2 class="serif">Statistiche</h2>
+  Non abbiamo un responsabile della protezione dei dati (DPO): per un sito come questo non è obbligatorio.</p></section>
+  <section><h2>Statistiche</h2>
   <p>Per sapere quante persone usano il sito e quali pagine leggono usiamo <strong>GoatCounter</strong>
   (<a href="https://www.goatcounter.com/help/privacy" rel="noopener">goatcounter.com</a>), un contatore <strong>senza cookie</strong>.
   Quando apri una pagina, il tuo browser manda a GoatCounter l'indirizzo della pagina, il sito da cui arrivi, il tipo di browser e la
   dimensione dello schermo. Non viene registrato l'indirizzo IP né niente che identifichi la persona, e i dati servono solo
-  a vedere totali. Contiamo solo le pagine viste: i clic sui pulsanti e quello che fai dentro la pagina non vengono registrati.
-  Lo script è servito da questo sito.</p>
-  <h2 class="serif">Cosa resta nel tuo dispositivo</h2>
-  <p>Quando salvi una mostra con la stella, l'elenco resta nel tuo browser (<code>localStorage</code>, chiave <code>ms_salvate</code>), e per non rifarti vedere il giro di benvenuto
-  ricordiamo che l'hai visto (chiave <code>ms_tour</code>): niente di questo viene inviato a noi né a nessun altro. Puoi toglierlo quando vuoi con il bottone qui sotto o dalle impostazioni del browser. Se installi il sito come app,
-  il browser conserva una copia dei file per farlo funzionare più in fretta.</p>
-  <p><button type="button" class="bott" id="b-cancella">Cancella i dati salvati sul mio dispositivo</button> <span id="esito-cancella" class="muto"></span></p>
-  <h2 class="serif">Mappa e font</h2>
+  a vedere totali. Contiamo solo le pagine viste: i tocchi sui pulsanti, i filtri e quello che scrivi nella ricerca non vengono registrati.
+  Lo script è servito da questo sito.</p></section>
+  <section><h2>Cosa resta nel tuo dispositivo</h2>
+  <p>Niente di questo viene inviato a noi né a nessun altro: sta solo nel tuo browser.</p>
+  <ul class="elenco-privacy">
+    <li><code>ms_profilo</code> (cookie tecnico, un anno): i filtri che hai scelto con «Profilo», o che hai detto «No grazie». Si scrive solo quando tocchi uno dei due.</li>
+    <li><code>ms_salvate</code> (localStorage): le mostre che hai salvato con la stella. Quelle finite si tolgono da sole.</li>
+    <li><code>ms_tour</code> (localStorage): che hai già visto il giro di benvenuto, per non rifartelo vedere.</li>
+    <li><code>ms_visita</code> (localStorage) e <code>ms_ultima</code> (solo per la sessione): il giorno della tua ultima visita, solo se accendi «Novità».</li>
+    <li><code>ms_aspetto</code> (localStorage): «Testo più grande» e «Alto contrasto», se li scegli.</li>
+    <li><code>ms_scorri_visto</code> (solo per la sessione): che la fila delle categorie ti ha già mostrato che scorre.</li>
+  </ul>
+  <p>Se installi il sito come app, il browser conserva una copia dei file per farlo funzionare più in fretta.</p>
+  <p><button type="button" class="bott" id="b-cancella">Cancella i dati salvati sul mio dispositivo</button> <span id="esito-cancella" class="minuto"></span></p></section>
+  <section><h2>Mappa, posizione e caratteri</h2>
   <p>La mappa, i caratteri e tutti i file del sito sono serviti da questo stesso sito: nessun servizio esterno riceve il tuo indirizzo IP per
   disegnarli. La posizione del dispositivo viene chiesta solo se tocchi «Vicino a me»: resta nella pagina e serve a calcolare le distanze, non viene inviata a nessuno.
-  «Portami lì» apre l'app di mappe del tuo telefono (Google Maps o Apple Mappe) solo quando lo tocchi. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
-  dati Protomaps. Il sito è ospitato su GitHub Pages, che può registrare gli indirizzi IP dei visitatori per sicurezza.</p>
-  <h2 class="serif">I link in uscita</h2>
-  <p>Il bottone «Vai alla fonte» porta al sito del museo o della galleria, che ha le sue regole di privacy. Anche Instagram, se segui il link al profilo.</p>
-  <h2 class="serif">I tuoi diritti</h2>
+  «Portami lì» apre l'app di mappe del tuo telefono (Google Maps o Apple Mappe) solo quando lo tocchi. «Crea l'immagine» disegna l'immagine nel tuo telefono:
+  non passa da noi. Mappa © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>,
+  dati Protomaps. Il sito è ospitato su GitHub Pages, che può registrare gli indirizzi IP dei visitatori per sicurezza.</p></section>
+  <section><h2>I link in uscita</h2>
+  <p>Il bottone «Vai alla fonte» porta al sito del museo o della galleria, che ha le sue regole di privacy. Anche Instagram, se segui il link al profilo.</p></section>
+  <section><h2>I tuoi diritti</h2>
   <p>Puoi chiedere accesso, correzione o cancellazione dei dati che ti riguardano e presentare reclamo al Garante per la protezione dei dati personali
-  (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>). Questa pagina è aggiornata al 13 dicembre 2026.</p>
-</article>
-</main>
-<footer class="piede"><div class="largo">
-  <div class="piede-griglia">
-    <div><strong class="serif">Milano Mostre</strong>
-      <p>Tutte le mostre di Milano in un posto solo: musei, fondazioni, gallerie e spazi indipendenti. Ogni mostra rimanda alla pagina ufficiale da cui arriva.</p></div>
-    <div><strong>Esplora</strong>
-      <a href="/">Tutte le mostre</a><a href="/in-chiusura/">Ultimi giorni</a><a href="/in-arrivo/">Prossime aperture</a>
-      <a href="/gratis/">Ingresso libero</a><a href="/luoghi/">Luoghi e zone</a><a href="/archivio/">Archivio</a></div>
-    <div><strong>Seguici</strong>
-      <a href="https://www.instagram.com/milanomostre/" rel="noopener">Instagram @milanomostre</a><a href="/guida/">La guida della settimana</a>
-      <a href="/privacy/">Privacy e cookie</a><button type="button" class="link-piede" data-tour>Come si usa</button></div>
-  </div>
-  <p class="piccolo">Date, orari e prezzi possono cambiare: controlla sempre la fonte ufficiale prima di andare.</p>
-</div></footer>
-<script src="/app.js?v=0e244c326b" defer></script>
+  (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>). Questa pagina è aggiornata al 13 dicembre 2026.</p></section>
+    </article>
+    <footer class="piede">
+      <div class="occhiello"><span>Seguici</span></div>
+      <div class="contatti"><a href="https://www.instagram.com/milanomostre/" rel="noopener">@milanomostre</a></div>
+      <p class="minuto">Tocca una mostra per aprire la sua pagina, con il link alla fonte ufficiale. «Di norma gratis» vuol dire
+        galleria privata, che di solito non fa pagare; <strong>n.d.</strong> che le fonti non pubblicano il prezzo. Date e orari
+        possono cambiare: controlla sempre la fonte prima di andare.</p>
+      <p class="minuto"><a href="/">Tutte le mostre</a> · <button type="button" class="link" data-azione="tour">Come funziona il sito</button> ·
+        <a href="/guida/">La guida della settimana</a> · <a href="/archivio/">Archivio</a> · <a href="/privacy/">Privacy e cookie</a></p>
+      <p class="minuto piede-link"><a href="/in-chiusura/">Ultimi giorni</a> · <a href="/in-arrivo/">In arrivo</a> · <a href="/gratis/">Gratis</a> ·
+        <a href="/luoghi/">Luoghi e zone</a> · <a href="/categoria/contemporanea/">Arte contemporanea</a> · <a href="/categoria/moderna/">Arte moderna</a> · <a href="/categoria/antica/">Arte antica</a> · <a href="/categoria/fotografia/">Fotografia</a> · <a href="/categoria/design/">Design e architettura</a> · <a href="/categoria/moda/">Moda</a> · <a href="/categoria/storia/">Storia e scienza</a></p>
+      <p class="minuto aspetto">Aspetto: <button type="button" class="link" data-aspetto="g" aria-pressed="false">Testo più grande</button> ·
+        <button type="button" class="link" data-aspetto="c" aria-pressed="false">Alto contrasto</button></p>
+    </footer>
+  </main>
+<script src="/app.js?v=299516e70e" defer></script>
 </body>
 </html>
