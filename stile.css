@@ -1871,3 +1871,55 @@ header .azioni { margin-top: 18px; }
 .tessera span { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .sommario, .dove, ul.lista:not(.cine-lista) > li .dove { font-weight: 400; }
 ul.lista:not(.cine-lista) > li:not(.film):not(:has(> .ora)) { grid-template-areas: "corpo corpo prezzo"; align-items: center; }
+
+/* ---- 13/12 sera (Ale: «poco contrasto nella ricerca, la card non è bella») ---- */
+/* barra di ricerca: campi bianchi con bordo visibile, testo scuro, scelte non accese leggibili */
+.barra { background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 6px 16px -12px rgba(22,21,20,.35); }
+.cerca input { background: #fff; border: 1.5px solid #CFC7B8; color: var(--fg); font-weight: 500; }
+.cerca input::placeholder { color: #5E584F; opacity: 1; }
+.cerca::before, .cerca::after { color: var(--fg); opacity: .8; }
+.cerca input:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-chiaro); }
+.pill, .dì { background: #fff; border: 1.5px solid #CFC7B8; color: var(--fg); font-weight: 600; }
+.dì { color: #3F3A33; }
+.dì b { color: var(--fg); }
+.pill:hover, .dì:hover { border-color: var(--acc); color: var(--acc); }
+.pill.sel, .pill[aria-pressed="true"], .dì.sel { background: var(--acc); border-color: var(--acc); color: #fff; }
+.dì.sel b { color: #fff; }
+.vista { background: #fff; border: 1.5px solid #CFC7B8; }
+.vista button { color: #3F3A33; font-weight: 600; }
+.vista button.sel { background: var(--fg); color: #fff; box-shadow: none; }
+.quando-riga .sep { background: #CFC7B8; }
+.tessera { background: #fff; border: 1.5px solid #E0D9CC; }
+.tessera em { color: var(--mut); }
+.bott-filtri { background: #fff; border: 1.5px solid #CFC7B8; color: var(--fg); }
+#conteggio { color: #3F3A33; }
+
+/* la scheda: bianca, data in una riga sola, stato come bollino, piede più quieto */
+ul.lista:not(.cine-lista) > li:not(.film) { background: #fff; border: 1px solid #E3DCCF; border-radius: 18px; padding: 16px 18px 0;
+  box-shadow: 0 1px 2px rgba(22,21,20,.04); gap: 10px 12px; }
+ul.lista:not(.cine-lista) > li:not(.film):not(:has(> .gesti)) { padding-bottom: 16px; }
+ul.lista:not(.cine-lista) > li:not(.film):hover { transform: translateY(-2px); border-color: var(--acc);
+  box-shadow: 0 10px 24px -14px rgba(43,63,214,.45); }
+ul.lista:not(.cine-lista) > li > .ora { display: flex; align-items: baseline; gap: 6px; font-size: 22px; }
+ul.lista:not(.cine-lista) > li > .ora small.pre, .ora small.pre { display: inline; margin: 0; font: 500 13px/1 'Noto Sans', sans-serif;
+  letter-spacing: 0; text-transform: none; color: var(--mut); }
+.stato { display: inline-block; font: 700 11px/1 'Noto Sans', sans-serif; letter-spacing: .04em; text-transform: none;
+  padding: 5px 9px 4px; border-radius: 999px; margin: 0 0 8px; background: #F1EEE8; color: var(--mut); }
+.stato.urgente { background: #FDE8DD; color: #B83A0A; }
+.stato.presto { background: #FBF0DC; color: #8A4A0A; }
+.stato.arriva { background: var(--acc-chiaro); color: var(--acc); }
+ul.lista:not(.cine-lista) > li .nome { font-size: 18px; line-height: 1.28; }
+ul.lista:not(.cine-lista) > li .nome i { margin-right: 4px; }
+ul.lista:not(.cine-lista) > li .dove { margin-top: 6px; font-size: 14px; }
+.dove a { font-weight: 600; color: #2A2723; }
+.periodo { font-size: 13px; }
+ul.lista:not(.cine-lista) > li .kw { margin-top: 10px; }
+.kw span, .kw button { font-weight: 600; font-size: 12px; }
+ul.lista:not(.cine-lista) > li > .prezzo { font-size: 12px; padding: 5px 10px 4px; }
+ul.lista:not(.cine-lista) > li > .gesti { margin: 6px -18px 0; border-top: 1px solid #EEE8DD; background: #FCFBF8; border-radius: 0 0 18px 18px; }
+ul.lista:not(.cine-lista) > li .gesto { color: #3F3A33; font-weight: 600; }
+ul.lista:not(.cine-lista) > li .gesto:hover { color: var(--acc); background: var(--acc-chiaro); }
+ul.lista:not(.cine-lista) > li .gesto + .gesto { border-left-color: #EEE8DD; }
+.acarta { background: #fff; border: 1px solid #E3DCCF; }
+ul.lista:not(.cine-lista) > li .kw span, ul.lista:not(.cine-lista) > li .kw button { background: var(--acc-chiaro); color: var(--acc); border: 1px solid transparent; padding: 5px 9px 4px; }
+ul.lista:not(.cine-lista) > li .kw button.sel { background: var(--acc); color: #fff; }
