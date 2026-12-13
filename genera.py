@@ -591,7 +591,8 @@ def pagina_privacy() -> str:
   (<a href="https://www.goatcounter.com/help/privacy" rel="noopener">goatcounter.com</a>), un contatore <strong>senza cookie</strong>.
   Quando apri una pagina, il tuo browser manda a GoatCounter l'indirizzo della pagina, il sito da cui arrivi, il tipo di browser e la
   dimensione dello schermo. Non viene registrato l'indirizzo IP né niente che identifichi la persona, e i dati servono solo
-  a vedere totali. Lo script è servito da questo sito.</p>""" if gc else
+  a vedere totali. Contiamo solo le pagine viste: i clic sui pulsanti e quello che fai dentro la pagina non vengono registrati.
+  Lo script è servito da questo sito.</p>""" if gc else
             "<h2 class=\"serif\">Statistiche</h2><p>Questo sito non usa statistiche né strumenti di tracciamento.</p>")
     h += f"""<article class="largo scheda testo">
   <p class="occhiello">Privacy e cookie</p><h1 class="serif">Come trattiamo i tuoi dati</h1>
